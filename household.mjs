@@ -14,9 +14,13 @@ function openEntry(kind='expense'){form.elements.kind.value=kind;$('entry-title'
 $('add-entry').onclick=()=>openEntry();$('settle').onclick=()=>openEntry('settlement');$('close-entry').onclick=()=>dialog.close();
 document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{activeFilter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render();});
 function fields(){
- const f=form.elements,shared=f.scope.value==='shared',expense=f.kind.value==='expense';
+ const f=form.elements;
+ if(home?.split_enabled!==true&&f.kind.value==='settlement')f.kind.value='expense';
+ const shared=f.scope.value==='shared',expense=f.kind.value==='expense';
  if(f.kind.value==='settlement'){f.scope.value='shared';f.scope.disabled=true;}else f.scope.disabled=false;
- const split=expense&&shared&&!!home?.partner_id;
+ const split=expense&&shared&&!!home?.partner_id&&home?.split_enabled===true;
+ if(home?.split_enabled!==true&&f.kind.value==='settlement')f.kind.value='expense';
+ const settlementOption=f.kind.querySelector('option[value="settlement"]');settlementOption.hidden=home?.split_enabled!==true;settlementOption.disabled=home?.split_enabled!==true;
  $('split-label').hidden=!split;$('share-label').hidden=!split||f.split.value==='equal';
  if(f.scope.value==='personal'||f.kind.value==='settlement'){f.payer.value=user.id;f.payer.disabled=true;}else f.payer.disabled=false;
 }
@@ -27,7 +31,10 @@ async function load(){
  $('home-name').textContent=home.name;
  $('members').textContent=home.partner_id?'שני חשבונות מחוברים לבית':'הבית מוכן. אפשר להתחיל לרשום תנועות ולהזמין שותף/ה.';
  $('invite').hidden=!!home.partner_id||home.owner_id!==user.id;
- $('settle').hidden=!home.partner_id;
+ $('settle').hidden=!home.partner_id||home.split_enabled!==true;
+ if($('split-mode')){$('split-mode').checked=home.split_enabled===true;$('split-mode').disabled=typeof home.split_enabled!=='boolean';}
+ if($('split-details'))$('split-details').hidden=home.split_enabled!==true;
+ if($('split-status'))$('split-status').textContent=home.split_enabled===true?'חלוקת הוצאות פעילה. יתרות קודמות נכללות בהתחשבנות.':'מנהלים את הכסף יחד, בלי לחשב מי חייב למי.';
  const payer=form.elements.payer,previous=payer.value;payer.replaceChildren();
  for(const [id,name] of [[home.owner_id,'בעל/ת הבית'],[home.partner_id,'בן/בת הזוג']]){
  if(id){const o=el('option',id===user.id?'אני':'בן/בת הזוג');o.value=id;payer.append(o);}}
@@ -58,16 +65,19 @@ $('create').onsubmit=e=>{e.preventDefault();run(async()=>{await check(sb.rpc('cf
 $('join').onsubmit=e=>{e.preventDefault();run(async()=>{await check(sb.rpc('cf_join_home',{invite_token:e.target.elements.token.value.trim()}));await load();});};
 $('invite').onclick=()=>run(async()=>{const code=await check(sb.rpc('cf_invite_partner',{home_id:home.id}));
  $('invite-code').replaceChildren(el('span','הקוד בתוקף ליומיים. שתפו רק עם בן/בת הזוג. יצירת קוד חדש מבטלת את הקודם: '),el('code',code));});
-$('refresh').onclick=()=>run(load);$('month').onchange=render;
+if($('split-mode'))$('split-mode').onchange=e=>{const enabled=e.target.checked;if(busy){e.target.checked=home.split_enabled===true;return;}run(async()=>{try{await check(sb.rpc('cf_set_split_mode',{home_id:home.id,enabled}));await load();message(enabled?'חלוקת הוצאות הופעלה. יתרות קודמות נשמרו.':'עברתם לתקציב משותף ללא התחשבנות.');}catch(error){e.target.checked=home.split_enabled===true;throw error;}});};
+ $('refresh').onclick=()=>run(load);$('month').onchange=render;
 form.onchange=fields;
 form.onsubmit=e=>{e.preventDefault();run(async()=>{
  const f=form.elements,cents=moneyToCents(f.amount.value);let share=cents;
  const file=f.receipt.files[0];if(file&&(file.size>5242880||!['image/jpeg','image/png','image/webp'].includes(file.type)))throw Error('יש לבחור תמונת JPG, PNG או WebP עד 5MB');
- if(f.kind.value==='expense'&&f.scope.value==='shared'&&home.partner_id){
+ if(f.kind.value==='expense'&&f.scope.value==='shared'&&home.partner_id&&home.split_enabled===true){
  if(f.split.value==='equal')share=Math.floor(cents/2);
  else if(f.split.value==='percent'){const p=Number(f.share.value);if(f.share.value===''||!Number.isFinite(p)||p<0||p>100)throw Error('האחוז חייב להיות בין 0 ל־100');share=Math.round(cents*p/100);}
  else share=(f.share.value.trim()!=='' && Number(f.share.value)===0)?0:moneyToCents(f.share.value);
  if(share>cents)throw Error('החלק לא יכול להיות גדול מהסכום הכולל');}
+ if(f.kind.value==='expense'&&f.scope.value==='shared'&&home.split_enabled!==true)share=f.payer.value===home.owner_id?cents:0;
+ if(f.kind.value==='settlement'&&home.split_enabled!==true)throw Error('חלוקת הוצאות אינה פעילה בבית הזה');
  if(f.kind.value==='settlement'&&!home.partner_id)throw Error('יש להזמין בן/בת זוג לפני רישום החזר');
  const entryId=await check(sb.rpc('cf_add_home_entry',{home_id:home.id,entry_kind:f.kind.value,entry_scope:f.scope.value,entry_description:f.description.value.trim(),entry_category:f.category.value,cents,payer:f.payer.value,owner_cents:share,entry_date:f.date.value}));
  f.description.value='';f.amount.value='';f.receipt.value='';dialog.close();
