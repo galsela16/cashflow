@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>הבית שלנו · CashflowHQ</title>
+<style>
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#f3f6fc;color:#18243e;margin:0;font-size:16px}
+main{max-width:1000px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center;gap:20px}a{color:#2855e0}
+section,.card{background:white;border:1px solid #dce3ef;border-radius:16px;padding:22px;margin:16px 0}
+h1{font-size:30px}h2{font-size:21px}p{line-height:1.6}.muted{color:#526078}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+label{display:block;font-weight:600}input,select,button{font:inherit;padding:12px;border:1px solid #adb9cc;border-radius:8px;width:100%;margin-top:8px}
+button{background:#2855e0;color:white;cursor:pointer;border:0}button:disabled{opacity:.55;cursor:wait}.secondary{background:#edf1fb;color:#263963}
+#message{padding:14px;background:#e9efff;border-radius:8px;white-space:pre-wrap}#message:empty{display:none}
+.row{display:flex;gap:16px;align-items:center;justify-content:space-between;border-bottom:1px solid #e5eaf2;padding:14px 0}.row button{width:auto;background:#fff1f1;color:#9b2424}
+strong.amount{font-size:28px;display:block;margin-top:10px}[hidden]{display:none!important}code{overflow-wrap:anywhere;user-select:all}small{font-size:14px}
+</style>
+<main><header><div><p class="muted">CashflowHQ · מסלול הבית</p><h1>הבית שלנו</h1></div><a href="./index.html">חזרה לאפליקציה</a></header>
+<p id="message" role="status" aria-live="polite"></p>
+<section id="login" hidden><h2>נדרשת התחברות</h2><p>התחברו לאפליקציה עם החשבון האישי שלכם ואז חזרו לכאן.</p><a href="./index.html">כניסה לחשבון</a></section>
+<section id="setup" hidden><h2>מתחילים בית משותף</h2><p>לכל אחד חשבון אישי. תנועות משותפות גלויות לשניכם; תנועות אישיות גלויות רק למי שרשם אותן.</p>
+<form id="create"><label>שם הבית<input name="name" maxlength="80" required placeholder="הבית שלנו"></label><button>יצירת בית</button></form>
+<hr><form id="join"><label>קוד הזמנה מבן/בת הזוג<input name="token" required autocomplete="off"></label><button class="secondary">הצטרפות לבית קיים</button></form></section>
+<div id="home" hidden><section><h2 id="home-name"></h2><p id="members"></p><button id="invite" class="secondary">יצירת קוד הזמנה לבן/בת הזוג</button><p id="invite-code"></p><button id="refresh" class="secondary">רענון הנתונים</button></section>
+<label>חודש להצגה<input id="month" type="month"></label>
+<p class="muted">הסיכום כולל תנועות משותפות ותנועות אישיות שלך. זהו אזור חדש: הרשומות הקודמות נשארות באפליקציה ואינן מועתקות לכאן.</p>
+<div class="grid"><div class="card">הכנסות<strong class="amount" id="income"></strong></div><div class="card">הוצאות<strong class="amount" id="expense"></strong></div><div class="card">הפרש חודשי<strong class="amount" id="net"></strong></div></div>
+<section><h2>ההתחשבנות בינינו</h2><p id="balance"></p><small>יתרה מצטברת מכל החודשים. החזר בין בני הזוג אינו הכנסה או הוצאה בתקציב.</small></section>
+<section><h2>רישום תנועה</h2><form id="entry"><div class="grid">
+<label>סוג<select name="kind"><option value="expense">הוצאה</option><option value="income">הכנסה</option><option value="settlement">החזר לבן/בת הזוג</option></select></label>
+<label>שיתוף<select name="scope"><option value="shared">משותפת</option><option value="personal">אישית — רק אני רואה</option></select></label>
+<label>תיאור<input name="description" maxlength="200" required></label><label>קטגוריה<input name="category" maxlength="80" placeholder="מזון, דיור, משכורת..."></label>
+<label>סכום בש״ח<input name="amount" type="number" min=".01" max="100000000" step=".01" required></label>
+<label>תאריך<input name="date" type="date" required></label>
+<label>מי שילם / קיבל<select name="payer"></select></label>
+<label id="split-label">חלוקת ההוצאה<select name="split"><option value="equal">חצי־חצי</option><option value="percent">אחוז לבעל/ת הבית</option><option value="amount">סכום לבעל/ת הבית</option></select></label>
+<label id="share-label" hidden>החלק של בעל/ת הבית<input name="share" type="number" min="0" step=".01"></label>
+</div><p class="muted">״בעל/ת הבית״ הוא החשבון שיצר את הבית. חלוקה חלה על הוצאות משותפות בלבד.</p><button>שמירת תנועה</button></form></section>
+<section><h2>התנועות החודש</h2><div id="entries"></div></section></div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script type="module" src="./household.mjs"></script></html>
