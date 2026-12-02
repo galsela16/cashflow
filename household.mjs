@@ -43,6 +43,7 @@ function render(){
  for(const e of rows){const row=el('div','');row.className='row';const info=el('div','');
  info.append(el('strong',e.description),el('p',e.occurred_on+' · '+({expense:'הוצאה',income:'הכנסה',settlement:'החזר'}[e.kind])+' · '+(e.scope==='shared'?'משותפת':'אישית')+' · '+e.category));
  row.append(info,el('strong',fmt(e.amount_cents)));
+ const receipt=el('button','קבלות');receipt.onclick=()=>run(async()=>{const files=await check(sb.storage.from('household-receipts').list(e.id));if(!files.length){message('אין קבלה מצורפת לתנועה זו.');return;}for(const file of files){const signed=await check(sb.storage.from('household-receipts').createSignedUrl(e.id+'/'+file.name,60));const a=el('a','פתיחת קבלה (קישור לדקה)');a.href=signed.signedUrl;a.target='_blank';a.rel='noopener';info.append(a);}});row.append(receipt);
  if(e.created_by===user.id){const b=el('button','מחיקה');b.onclick=()=>{if(confirm('למחוק את התנועה?'))run(async()=>{await check(sb.from('cf_household_entries').delete().eq('id',e.id));await load();});};row.append(b);}list.append(row);}
 }
 $('create').onsubmit=e=>{e.preventDefault();run(async()=>{await check(sb.rpc('cf_create_home',{home_name:e.target.elements.name.value.trim()}));await load();});};
@@ -53,14 +54,17 @@ $('refresh').onclick=()=>run(load);$('month').onchange=render;
 form.onchange=fields;
 form.onsubmit=e=>{e.preventDefault();run(async()=>{
  const f=form.elements,cents=moneyToCents(f.amount.value);let share=cents;
+ const file=f.receipt.files[0];if(file&&(file.size>5242880||!['image/jpeg','image/png','image/webp'].includes(file.type)))throw Error('יש לבחור תמונת JPG, PNG או WebP עד 5MB');
  if(f.kind.value==='expense'&&f.scope.value==='shared'&&home.partner_id){
  if(f.split.value==='equal')share=Math.floor(cents/2);
  else if(f.split.value==='percent'){const p=Number(f.share.value);if(f.share.value===''||!Number.isFinite(p)||p<0||p>100)throw Error('האחוז חייב להיות בין 0 ל־100');share=Math.round(cents*p/100);}
  else share=f.share.value==='0'?0:moneyToCents(f.share.value);
  if(share>cents)throw Error('החלק לא יכול להיות גדול מהסכום הכולל');}
  if(f.kind.value==='settlement'&&!home.partner_id)throw Error('יש להזמין בן/בת זוג לפני רישום החזר');
- await check(sb.rpc('cf_add_home_entry',{home_id:home.id,entry_kind:f.kind.value,entry_scope:f.scope.value,entry_description:f.description.value.trim(),entry_category:f.category.value,cents,payer:f.payer.value,owner_cents:share,entry_date:f.date.value}));
- f.description.value='';f.amount.value='';await load();message('התנועה נשמרה.');});};
+ const entryId=await check(sb.rpc('cf_add_home_entry',{home_id:home.id,entry_kind:f.kind.value,entry_scope:f.scope.value,entry_description:f.description.value.trim(),entry_category:f.category.value,cents,payer:f.payer.value,owner_cents:share,entry_date:f.date.value}));
+ f.description.value='';f.amount.value='';f.receipt.value='';
+ let uploadError=false;if(file){try{await check(sb.storage.from('household-receipts').upload(entryId+'/'+crypto.randomUUID(),file,{contentType:file.type}));}catch{uploadError=true;}}
+ await load();message(uploadError?'התנועה נשמרה, אבל העלאת הקבלה נכשלה. אין להזין את התנועה שוב.':'התנועה נשמרה.');});};
 const today=new Date(),localDate=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
 $('month').value=localDate.slice(0,7);form.elements.date.value=localDate;
 await run(async()=>{const data=await check(sb.auth.getUser());user=data.user;if(!user){$('login').hidden=false;return;}await load();});
