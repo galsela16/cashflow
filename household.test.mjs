@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {moneyToCents,summarize} from './household-core.mjs';
+assert.equal(moneyToCents('10.01'),1001);
+assert.equal(moneyToCents('0.01'),1);
+for(const bad of ['-1','0','1.001','1e3','','NaN']) assert.throws(()=>moneyToCents(bad));
+const e=(kind,n,payer,share,date='2026-12-02',scope='shared')=>({kind,amount_cents:n,paid_by:payer,owner_share_cents:share,occurred_on:date,scope});
+assert.deepEqual(summarize([e('expense',10001,'owner',5000)],'owner','2026-12'),{income:0,expense:10001,net:-10001,ownerCredit:5001});
+assert.equal(summarize([e('expense',10000,'partner',5000)],'owner','2026-12').ownerCredit,-5000);
+assert.deepEqual(summarize([e('expense',10000,'owner',5000),e('settlement',5000,'partner',0)],'owner','2026-12'),{income:0,expense:10000,net:-10000,ownerCredit:0});
+assert.equal(summarize([e('expense',10000,'partner',5000),e('settlement',5000,'owner',0)],'owner','2026-12').ownerCredit,0);
+assert.equal(summarize([e('expense',10000,'owner',5000,'2026-11-01')],'owner','2026-12').ownerCredit,5000);
+assert.equal(summarize([e('expense',10000,'owner',5000,'2026-11-01')],'owner','2026-12').expense,0);
+assert.equal(summarize([e('expense',10000,'owner',5000,'2026-12-01','personal')],'owner','2026-12').ownerCredit,0);
+assert.equal(summarize([e('income',10000,'owner',0)],'owner','2026-12').ownerCredit,0);
+console.log('Household calculation assertions passed');
