@@ -58,7 +58,7 @@ form.onsubmit=e=>{e.preventDefault();run(async()=>{
  if(f.kind.value==='expense'&&f.scope.value==='shared'&&home.partner_id){
  if(f.split.value==='equal')share=Math.floor(cents/2);
  else if(f.split.value==='percent'){const p=Number(f.share.value);if(f.share.value===''||!Number.isFinite(p)||p<0||p>100)throw Error('האחוז חייב להיות בין 0 ל־100');share=Math.round(cents*p/100);}
- else share=/^0(?:\\.0{1,2})?$/.test(f.share.value)?0:moneyToCents(f.share.value);
+ else share=(f.share.value.trim()!=='' && Number(f.share.value)===0)?0:moneyToCents(f.share.value);
  if(share>cents)throw Error('החלק לא יכול להיות גדול מהסכום הכולל');}
  if(f.kind.value==='settlement'&&!home.partner_id)throw Error('יש להזמין בן/בת זוג לפני רישום החזר');
  const entryId=await check(sb.rpc('cf_add_home_entry',{home_id:home.id,entry_kind:f.kind.value,entry_scope:f.scope.value,entry_description:f.description.value.trim(),entry_category:f.category.value,cents,payer:f.payer.value,owner_cents:share,entry_date:f.date.value}));
