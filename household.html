@@ -1,29 +1,41 @@
 <!doctype html>
 <html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>הבית שלנו · CashflowHQ</title>
-<style>
-*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#f3f6fc;color:#18243e;margin:0;font-size:16px}
-main{max-width:1000px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center;gap:20px}a{color:#2855e0}
-section,.card{background:white;border:1px solid #dce3ef;border-radius:16px;padding:22px;margin:16px 0}
-h1{font-size:30px}h2{font-size:21px}p{line-height:1.6}.muted{color:#526078}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
-label{display:block;font-weight:600}input,select,button{font:inherit;padding:12px;border:1px solid #adb9cc;border-radius:8px;width:100%;margin-top:8px}
-button{background:#2855e0;color:white;cursor:pointer;border:0}button:disabled{opacity:.55;cursor:wait}.secondary{background:#edf1fb;color:#263963}
-#message{padding:14px;background:#e9efff;border-radius:8px;white-space:pre-wrap}#message:empty{display:none}
-.row{display:flex;gap:16px;align-items:center;justify-content:space-between;border-bottom:1px solid #e5eaf2;padding:14px 0}.row button{width:auto;background:#fff1f1;color:#9b2424}
-strong.amount{font-size:28px;display:block;margin-top:10px}[hidden]{display:none!important}code{overflow-wrap:anywhere;user-select:all}small{font-size:14px}
+<link rel="stylesheet" href="/styles.css?v=2.5.8"><script>try{var t=localStorage.getItem('cf_theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script><style>[hidden]{display:none!important}#app-screen{display:block}body{font-size:16px}main.main{max-width:1120px;padding-bottom:40px}
+.hh-header{display:flex;align-items:center;gap:20px;justify-content:space-between}.hh-header a{text-decoration:none}.hh-header .hh-back{font-size:14px;color:var(--blue)}
+h1{font-size:26px}h2{font-size:18px}p{line-height:1.6}a{color:var(--blue)}
+.hh-heading{margin:18px 0}.hh-heading p{color:#596477;font-size:14px;margin-top:5px}
+.hh-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+button{font-family:inherit;cursor:pointer}.hh-toolbar button,button.secondary,#invite{width:auto;margin:0;padding:10px 17px;border-radius:100px;font-size:14px}
+button{border:0;border-radius:100px;background:var(--btn-grad);color:white;padding:12px 20px;font-size:15px;font-weight:600;min-height:42px}button.secondary{background:white;color:var(--blue);border:1px solid var(--border)}
+.hh-toolbar label{display:flex;align-items:center;gap:10px;font-size:14px}.hh-toolbar input{width:auto;margin:0;border:0;background:#ffffffcc;border-radius:100px}
+.hh-actions{display:flex;gap:8px;flex-wrap:wrap}.hh-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+#app-screen .hh-summary .card{padding:22px;border-radius:20px;box-shadow:0 8px 24px #594b3b14;transform:none}
+strong.amount{display:block;font-size:32px;margin-top:12px;letter-spacing:-.8px}#income{color:var(--green)}#expense{color:var(--red)}
+#app-screen .section{padding:24px;border-radius:20px;margin-bottom:20px;box-shadow:0 8px 24px #594b3b14}
+.hh-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+#balance{font-size:20px;font-weight:700;color:var(--blue);background:var(--blue-soft);border-radius:12px;padding:16px;margin:16px 0}
+small,.muted{font-size:14px;color:#596477;line-height:1.7}.hh-note{margin:20px 0;font-size:14px;color:#596477}.hh-note summary{cursor:pointer}.hh-note p{margin-top:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:16px 0;border-bottom:1px solid var(--border);align-items:center}.row p{font-size:13px;color:#667085;margin-top:5px}.row button{background:transparent;color:var(--blue);padding:4px 0;min-height:32px;font-size:13px;justify-self:start}.row button:last-child{color:#934e4e}.row>div{min-width:0;overflow-wrap:anywhere}
+.hh-filters{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0}.hh-filters button{background:var(--bg);color:#596477;padding:7px 13px;font-size:14px;min-height:36px}.hh-filters button[aria-pressed=true]{background:var(--blue);color:white}
+label{display:block;font-size:14px;font-weight:600}input,select{display:block;width:100%;min-width:0;margin-top:7px;padding:11px 12px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--text);font:inherit;font-size:16px;min-height:44px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid label:has(input[name=description]),.grid label:has(input[type=file]){grid-column:1/-1}input[name=amount]{font-size:24px;font-weight:700}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:3px}#entry>button{width:100%;margin-top:12px}#entry>.muted{margin:14px 0}
+dialog{padding:24px;border:0;border-radius:22px;background:var(--surface);color:var(--text);width:min(600px,calc(100% - 28px));max-height:90dvh;margin:auto;box-shadow:0 24px 80px #17203344}
+dialog::backdrop{background:#17203366;backdrop-filter:blur(4px)}.hh-dialog-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}.hh-dialog-head button{background:var(--bg);color:var(--text);width:36px;padding:0;font-size:22px;min-height:36px}
+#message{position:sticky;top:68px;z-index:210;padding:12px 16px;border-radius:12px;background:var(--blue-soft);border:1px solid var(--border);margin-bottom:16px;white-space:pre-wrap}#message:empty{display:none}
+#invite-code{font-size:14px;margin-top:12px}code{display:block;direction:ltr;overflow-wrap:anywhere;user-select:all;padding:10px;background:var(--bg);border-radius:8px}#setup,#login{max-width:600px;margin:24px auto}#setup form{margin-top:20px}#setup button{margin-top:12px}#setup hr{border:0;border-top:1px solid var(--border);margin:24px 0}button:disabled{opacity:.5}
+@media(max-width:720px){main.main{padding:16px}.hh-summary{grid-template-columns:1fr 1fr;gap:10px}.hh-summary .card:last-child{grid-column:1/-1;grid-row:1}.hh-layout{grid-template-columns:1fr}strong.amount{font-size:27px}#app-screen .section{padding:20px}.hh-toolbar{align-items:stretch}.hh-actions{width:100%}.hh-actions #add-entry{margin-inline-start:auto}dialog{padding:20px}.grid{gap:12px}.hh-header{padding:0 16px}}
 </style>
-<main><header><div><p class="muted">CashflowHQ · מסלול הבית</p><h1>הבית שלנו</h1></div><a href="./index.html">חזרה לאפליקציה</a></header>
+<body><div id="app-screen" class="home-mode"><header class="topbar hh-header"><a class="topbar-title" href="./index.html"><span>cash</span><span>flow</span></a><span>🏠 הבית המשותף</span><a class="hh-back" href="./index.html">חזרה לאפליקציה</a></header><main class="main">
 <p id="message" role="status" aria-live="polite"></p>
-<section id="login" hidden><h2>נדרשת התחברות</h2><p>התחברו לאפליקציה עם החשבון האישי שלכם ואז חזרו לכאן.</p><a href="./index.html">כניסה לחשבון</a></section>
-<section id="setup" hidden><h2>מתחילים בית משותף</h2><p>לכל אחד חשבון אישי. תנועות משותפות גלויות לשניכם; תנועות אישיות גלויות רק למי שרשם אותן.</p>
+<section class="section" id="login" hidden><h2>נדרשת התחברות</h2><p>התחברו לאפליקציה עם החשבון האישי שלכם ואז חזרו לכאן.</p><a href="./index.html">כניסה לחשבון</a></section>
+<section class="section" id="setup" hidden><h2>מתחילים בית משותף</h2><p>לכל אחד חשבון אישי. תנועות משותפות גלויות לשניכם; תנועות אישיות גלויות רק למי שרשם אותן.</p>
 <form id="create"><label>שם הבית<input name="name" maxlength="80" required placeholder="הבית שלנו"></label><button>יצירת בית</button></form>
 <hr><form id="join"><label>קוד הזמנה מבן/בת הזוג<input name="token" required autocomplete="off"></label><button class="secondary">הצטרפות לבית קיים</button></form></section>
-<div id="home" hidden><section><h2 id="home-name"></h2><p id="members"></p><button id="invite" class="secondary">יצירת קוד הזמנה לבן/בת הזוג</button><p id="invite-code"></p><button id="refresh" class="secondary">רענון הנתונים</button></section>
-<label>חודש להצגה<input id="month" type="month"></label>
-<p class="muted">הסיכום כולל תנועות משותפות ותנועות אישיות שלך. זהו אזור חדש: הרשומות הקודמות נשארות באפליקציה ואינן מועתקות לכאן.</p>
-<div class="grid"><div class="card">הכנסות<strong class="amount" id="income"></strong></div><div class="card">הוצאות<strong class="amount" id="expense"></strong></div><div class="card">הפרש חודשי<strong class="amount" id="net"></strong></div></div>
-<section><h2>ההתחשבנות בינינו</h2><p id="balance"></p><small>יתרה מצטברת מכל החודשים. החזר בין בני הזוג אינו הכנסה או הוצאה בתקציב.</small></section>
-<section><h2>רישום תנועה</h2><form id="entry"><div class="grid">
+<div id="home" hidden><div class="hh-heading"><h1 id="home-name"></h1><p id="members"></p></div><div class="hh-toolbar"><label>חודש <input id="month" type="month"></label><div class="hh-actions"><button id="refresh" class="secondary">רענון</button><button id="add-entry">＋ הוספת תנועה</button></div></div><div class="hh-summary"><div class="card card-soft-green">הכנסות<strong class="amount" id="income"></strong></div><div class="card">הוצאות<strong class="amount" id="expense"></strong></div><div class="card">הפרש חודשי<strong class="amount" id="net"></strong></div></div>
+<div class="hh-layout"><section class="section"><h2>התנועות שלנו</h2><div class="hh-filters" role="group" aria-label="סינון תנועות"><button data-filter="all" aria-pressed="true">הכול</button><button data-filter="expense" aria-pressed="false">הוצאות</button><button data-filter="income" aria-pressed="false">הכנסות</button><button data-filter="settlement" aria-pressed="false">החזרים</button></div><div id="entries"></div></section><section class="section"><h2>ההתחשבנות בינינו</h2><p id="balance"></p><small>יתרה מצטברת מכל החודשים. החזר בין בני הזוג אינו הכנסה או הוצאה בתקציב.</small><button id="settle" class="secondary" style="margin-top:16px">רישום החזר</button><button id="invite" class="secondary" style="margin-top:12px">הזמנת בן/בת הזוג</button><p id="invite-code"></p></section>
+</div><details class="hh-note"><summary>מה כלול בסיכום?</summary><p>תנועות משותפות ותנועות אישיות שלך. תנועה אישית גלויה רק לך. הרשומות הקודמות נשארות במסלול האישי ואינן נכללות כאן.</p></details></div></main></div><dialog id="entry-dialog" aria-labelledby="entry-title"><div class="hh-dialog-head"><h2 id="entry-title">תנועה חדשה</h2><button id="close-entry" type="button" aria-label="סגירה">×</button></div><form id="entry"><div class="grid">
 <label>סוג<select name="kind"><option value="expense">הוצאה</option><option value="income">הכנסה</option><option value="settlement">החזר לבן/בת הזוג</option></select></label>
 <label>שיתוף<select name="scope"><option value="shared">משותפת</option><option value="personal">אישית — רק אני רואה</option></select></label>
 <label>תיאור<input name="description" maxlength="200" required></label><label>קטגוריה<input name="category" maxlength="80" placeholder="מזון, דיור, משכורת..."></label>
@@ -32,7 +44,4 @@ strong.amount{font-size:28px;display:block;margin-top:10px}[hidden]{display:none
 <label>מי שילם / קיבל<select name="payer"></select></label>
 <label id="split-label">חלוקת ההוצאה<select name="split"><option value="equal">חצי־חצי</option><option value="percent">אחוז לבעל/ת הבית</option><option value="amount">סכום לבעל/ת הבית</option></select></label>
 <label id="share-label" hidden>החלק של בעל/ת הבית<input name="share" type="number" min="0" step=".01"></label>
-<label>צילום / צירוף קבלה<input name="receipt" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"><small>עד 5MB. פרטי הקבלה מוזנים ידנית בגרסה זו.</small></label></div><p class="muted">״בעל/ת הבית״ הוא החשבון שיצר את הבית. חלוקה חלה על הוצאות משותפות בלבד.</p><button>שמירת תנועה</button></form></section>
-<section><h2>התנועות החודש</h2><div id="entries"></div></section></div></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script type="module" src="./household.mjs"></script></html>
+<label>צילום / צירוף קבלה<input name="receipt" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"><small>עד 5MB. פרטי הקבלה מוזנים ידנית בגרסה זו.</small></label></div><p class="muted">חלוקה חלה על הוצאות משותפות בלבד.</p><button>שמירת תנועה</button></form></dialog><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script type="module" src="./household.mjs?v=ui3"></script></body></html>

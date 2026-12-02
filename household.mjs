@@ -1,14 +1,18 @@
 import {moneyToCents,summarize} from './household-core.mjs';
 const $=id=>document.getElementById(id);
 const sb=window.supabase.createClient('https://zvrvlogqjzpnojfzbapu.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp2cnZsb2dxanpwbm9qZnpiYXB1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIyMjk2MjgsImV4cCI6MjA5NzgwNTYyOH0.2I45YWLkTDLjndmyoNImkPLfqOxJV7TVsff2kAOZHpg');
-let user,home,entries=[],busy=false;
+let user,home,entries=[],busy=false,activeFilter='all';
 const form=$('entry'),fmt=n=>new Intl.NumberFormat('he-IL',{style:'currency',currency:'ILS'}).format(n/100);
-function message(t){$('message').textContent=t;}
+function message(t){$('message').textContent=t;if($('entry-dialog').open&&t)$('entry-title').textContent=t;}
 function el(tag,text){const n=document.createElement(tag);n.textContent=text;return n;}
 async function check(p){const r=await p;if(r.error)throw r.error;return r.data;}
 async function run(fn){if(busy)return;busy=true;document.querySelectorAll('button').forEach(b=>b.disabled=true);
 try{message('');await fn();}catch(e){message('הפעולה לא הושלמה. '+(e.message||'נסו שוב.'));}
 finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false);}}
+const dialog=$('entry-dialog');
+function openEntry(kind='expense'){form.elements.kind.value=kind;$('entry-title').textContent=kind==='settlement'?'רישום החזר':'תנועה חדשה';fields();dialog.showModal();form.elements.amount.focus();}
+$('add-entry').onclick=()=>openEntry();$('settle').onclick=()=>openEntry('settlement');$('close-entry').onclick=()=>dialog.close();
+document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{activeFilter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render();});
 function fields(){
  const f=form.elements,shared=f.scope.value==='shared',expense=f.kind.value==='expense';
  if(f.kind.value==='settlement'){f.scope.value='shared';f.scope.disabled=true;}else f.scope.disabled=false;
@@ -23,10 +27,12 @@ async function load(){
  $('home-name').textContent=home.name;
  $('members').textContent=home.partner_id?'שני חשבונות מחוברים לבית':'הבית מוכן. אפשר להתחיל לרשום תנועות ולהזמין שותף/ה.';
  $('invite').hidden=!!home.partner_id||home.owner_id!==user.id;
- const payer=form.elements.payer;payer.replaceChildren();
+ $('settle').hidden=!home.partner_id;
+ const payer=form.elements.payer,previous=payer.value;payer.replaceChildren();
  for(const [id,name] of [[home.owner_id,'בעל/ת הבית'],[home.partner_id,'בן/בת הזוג']]){
- if(id){const o=el('option',name+(id===user.id?' (אני)':''));o.value=id;payer.append(o);}}
- payer.value=user.id;
+ if(id){const o=el('option',id===user.id?'אני':'בן/בת הזוג');o.value=id;payer.append(o);}}
+ payer.value=[home.owner_id,home.partner_id].includes(previous)?previous:user.id;
+ const shareName=home.owner_id===user.id?'החלק שלי':'החלק של בן/בת הזוג';form.elements.split.options[1].textContent=shareName+' באחוזים';form.elements.split.options[2].textContent=shareName+' בסכום';$('share-label').firstChild.textContent=shareName+' ';
  // Paginate instead of silently truncating totals at the API row limit.
  entries=[];let offset=0;
  while(true){const rows=await check(sb.from('cf_household_entries').select('*').eq('household_id',home.id).order('created_at').order('id').range(offset,offset+499));
@@ -36,9 +42,11 @@ async function load(){
 function render(){
  const s=summarize(entries,home.owner_id,$('month').value);
  for(const key of ['income','expense','net'])$(key).textContent=fmt(s[key]);
- $('balance').textContent=!home.partner_id?'הזמינו בן/בת זוג כדי להתחיל לחלק הוצאות.':s.ownerCredit===0?'אתם מאוזנים.':s.ownerCredit>0?'בן/בת הזוג חייב/ת לבעל/ת הבית '+fmt(s.ownerCredit):'בעל/ת הבית חייב/ת לבן/בת הזוג '+fmt(-s.ownerCredit);
+ const credit=home.owner_id===user.id?s.ownerCredit:-s.ownerCredit;
+ $('balance').textContent=!home.partner_id?'הזמינו בן/בת זוג כדי להתחיל':credit===0?'הכול מאוזן ✨':credit>0?'מגיע לך '+fmt(credit):'נותר לך להחזיר '+fmt(-credit);
+ $('net').style.color=s.net<0?'var(--red)':'var(--green)';
  const list=$('entries');list.replaceChildren();
- const rows=entries.filter(e=>e.occurred_on.startsWith($('month').value)).reverse();
+ const rows=entries.filter(e=>e.occurred_on.startsWith($('month').value)&&(activeFilter==='all'||e.kind===activeFilter)).sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on)||b.created_at.localeCompare(a.created_at));
  if(!rows.length)list.append(el('p','עדיין אין תנועות בחודש הזה.'));
  for(const e of rows){const row=el('div','');row.className='row';const info=el('div','');
  info.append(el('strong',e.description),el('p',e.occurred_on+' · '+({expense:'הוצאה',income:'הכנסה',settlement:'החזר'}[e.kind])+' · '+(e.scope==='shared'?'משותפת':'אישית')+' · '+e.category));
@@ -62,11 +70,11 @@ form.onsubmit=e=>{e.preventDefault();run(async()=>{
  if(share>cents)throw Error('החלק לא יכול להיות גדול מהסכום הכולל');}
  if(f.kind.value==='settlement'&&!home.partner_id)throw Error('יש להזמין בן/בת זוג לפני רישום החזר');
  const entryId=await check(sb.rpc('cf_add_home_entry',{home_id:home.id,entry_kind:f.kind.value,entry_scope:f.scope.value,entry_description:f.description.value.trim(),entry_category:f.category.value,cents,payer:f.payer.value,owner_cents:share,entry_date:f.date.value}));
- f.description.value='';f.amount.value='';f.receipt.value='';
+ f.description.value='';f.amount.value='';f.receipt.value='';dialog.close();
  let uploadError=false;if(file){try{await check(sb.storage.from('household-receipts').upload(entryId+'/'+crypto.randomUUID(),file,{contentType:file.type}));}catch{uploadError=true;}}
  await load();message(uploadError?'התנועה נשמרה, אבל העלאת הקבלה נכשלה. אין להזין את התנועה שוב.':'התנועה נשמרה.');});};
 const today=new Date(),localDate=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
 $('month').value=localDate.slice(0,7);form.elements.date.value=localDate;
 await run(async()=>{const session=await check(sb.auth.getSession());if(!session.session){$('login').hidden=false;return;}const data=await check(sb.auth.getUser());user=data.user;await load();});
-sb.auth.onAuthStateChange((event,session)=>{if(!session){user=null;home=null;entries=[];$('home').hidden=true;$('setup').hidden=true;$('entries').replaceChildren();$('invite-code').replaceChildren();$('login').hidden=false;}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user)run(load);});
+sb.auth.onAuthStateChange((event,session)=>{if(!session){dialog.close();user=null;home=null;entries=[];$('home').hidden=true;$('setup').hidden=true;$('entries').replaceChildren();$('invite-code').replaceChildren();$('login').hidden=false;}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user&&!dialog.open)run(load);});
