@@ -156,8 +156,8 @@ let eventViewMode = 'list';
 let modalWorkers = [], currentEditDetailId = null, currentEventDate = null, isNewManualEvent = false;
 let lastSalary = 0;
 let currentEmpId = null;
-let userPlan = 'trial'; // trial, basic, pro
-let trialDaysLeft = 30;
+let userPlan = 'unavailable'; // Loaded from the server before applying plan visibility
+let trialDaysLeft = 0;
 
 const fmt = n => '\u20aa' + Math.round(n).toLocaleString('he-IL');
 const $ = id => document.getElementById(id);
@@ -1083,37 +1083,57 @@ function renderAbundanceBg() {
 // עקיפת תצוגה לאדמין (לבדיקת גרסאות) — null = ללא עקיפה
 let adminPlanOverride = localStorage.getItem('cf_admin_override') || null;
 
+function resolveSubscription(row, now = Date.now()) {
+  if (!row) return { plan: 'unavailable', days: 0 };
+  if (!['trial', 'basic', 'pro'].includes(row.plan)) return { plan: 'unavailable', days: 0 };
+  if (row.status !== 'active') return { plan: 'expired', days: 0 };
+  if (row.plan !== 'trial') return { plan: row.plan, days: 0 };
+  const start = Date.parse(row.trial_start);
+  if (!Number.isFinite(start) || start > now) return { plan: 'unavailable', days: 0 };
+  const days = Math.max(0, Math.ceil((start + 30 * 86400000 - now) / 86400000));
+  return { plan: days > 0 ? 'trial' : 'expired', days };
+}
+
+function showSubscriptionNotice(unavailable) {
+  let notice = document.getElementById('subscription-notice');
+  if (!unavailable) { if (notice) notice.remove(); return; }
+  if (!notice) {
+    notice = document.createElement('div');
+    notice.id = 'subscription-notice';
+    notice.setAttribute('role', 'alert');
+    notice.style.cssText = 'padding:16px;margin:16px;border-radius:16px;background:var(--card,#fff);color:var(--text,#222);border:1px solid var(--border,#ddd)';
+    const label = document.createElement('span');
+    label.textContent = currentLang === 'en'
+      ? 'Unable to verify your subscription. Please try again. '
+      : 'לא הצלחנו לאמת את המנוי שלך. אפשר לנסות שוב. ';
+    const retry = document.createElement('button');
+    retry.className = 'btn';
+    retry.textContent = currentLang === 'en' ? 'Try again' : 'נסה שוב';
+    retry.onclick = async () => {
+      retry.disabled = true;
+      try { await loadSubscription(); } finally { retry.disabled = false; }
+    };
+    notice.append(label, retry);
+    document.getElementById('app-screen').prepend(notice);
+  }
+}
+
 async function loadSubscription() {
-  const uid = currentUser.id;
-  const res = await sb.from('subscriptions').select('*').eq('user_id', uid).maybeSingle();
-  
-  if (!res.data) {
-    // משתמש חדש — צור רשומת ניסיון עם תאריך התחלה
-    const now = new Date().toISOString();
-    await sb.from('subscriptions').insert({ user_id: uid, plan: 'trial', status: 'active', trial_start: now });
-    userPlan = 'trial';
-    trialDaysLeft = 30;
-  } else {
-    userPlan = res.data.plan;
-    if (userPlan === 'trial') {
-      // אם trial_start חסר — עדכן אותו עכשיו
-      if (!res.data.trial_start) {
-        const now = new Date().toISOString();
-        await sb.from('subscriptions').update({ trial_start: now }).eq('user_id', uid);
-        trialDaysLeft = 30;
-      } else {
-        const start = new Date(res.data.trial_start);
-        const now = new Date();
-        const daysPassed = Math.floor((now - start) / (1000 * 60 * 60 * 24));
-        trialDaysLeft = Math.max(0, 30 - daysPassed);
-        if (trialDaysLeft === 0) userPlan = 'expired';
-      }
-    }
+  const uid = currentUser && currentUser.id;
+  if (!uid) return;
+  let resolved = { plan: 'unavailable', days: 0 };
+  try {
+    const res = await sb.from('subscriptions').select('plan,status,trial_start').eq('user_id', uid).maybeSingle();
+    if (!res.error) resolved = resolveSubscription(res.data);
+  } catch (_) {
+    // A connection failure must never create or restart a trial.
   }
-  // אדמין — גישת פרו מלאה (אלא אם בחר לעקוף לבדיקה)
-  if (isAdmin()) {
-    userPlan = adminPlanOverride || 'pro';
-  }
+  if (!currentUser || currentUser.id !== uid) return;
+  userPlan = resolved.plan;
+  trialDaysLeft = resolved.days;
+  // Existing admin preview remains a UI-only override.
+  if (isAdmin()) userPlan = adminPlanOverride || 'pro';
+  showSubscriptionNotice(userPlan === 'unavailable');
   updatePlanUI();
 }
 
@@ -1128,6 +1148,7 @@ function updatePlanUI() {
       if (userPlan === 'trial') planBadge.textContent = currentLang === 'en' ? ('Trial · ' + trialDaysLeft + ' days') : ('ניסיון · ' + trialDaysLeft + ' ימים');
       else if (userPlan === 'basic') planBadge.textContent = currentLang === 'en' ? 'Basic' : 'בסיסי';
       else if (userPlan === 'pro') planBadge.textContent = currentLang === 'en' ? 'Pro ⭐' : 'פרו ⭐';
+      else if (userPlan === 'unavailable') planBadge.textContent = currentLang === 'en' ? 'Verification needed' : 'נדרש אימות מנוי';
       else if (userPlan === 'expired') planBadge.textContent = currentLang === 'en' ? 'Expired' : 'פג תוקף';
       planBadge.style.background = userPlan === 'pro' ? '#2855e0' : userPlan === 'expired' ? '#c0392b' : '#0d9c6e';
       // אם אדמין בעקיפה — סמן זאת
@@ -1159,7 +1180,7 @@ function pageAccess(id) {
   if (HIDDEN_PAGES.includes(id)) return 'blocked';  // מוסתר זמנית — לא זמין לאף אחד
   if (ADMIN_ONLY_PAGES.includes(id)) return effectiveAdmin() ? 'full' : 'blocked';
   if (effectiveAdmin()) return 'full';
-  if (userPlan === 'expired') return 'blocked';
+  if (!['trial', 'basic', 'pro'].includes(userPlan)) return 'blocked';
   if (userPlan === 'basic') {
     if (BASIC_FULL.includes(id)) return 'full';
     if (BASIC_READONLY.includes(id)) return 'readonly';
@@ -1244,6 +1265,7 @@ function applyReadOnly() {
 }
 
 function checkAccess(feature) {
+  if (userPlan === 'unavailable') { showSubscriptionNotice(true); return false; }
   if (userPlan === 'expired') { showUpgradeModal(); return false; }
   return true;
 }
@@ -1265,7 +1287,8 @@ async function enterApp(user) {
   if ($('lang-he')) { $('lang-he').classList.toggle('active', currentLang === 'he'); $('lang-en').classList.toggle('active', currentLang === 'en'); }
   initMonths();
   loadPFSettings();
-  loadSubscription();
+  await loadSubscription();
+  if (!currentUser || currentUser.id !== user.id) return;
   applyModeVisibility();
   // שחזר מצב "החודש במבט אחד" (מכווץ כברירת מחדל)
   if (localStorage.getItem('cf_mv_open') === '1') {
@@ -5895,7 +5918,11 @@ async function advAsk(preset) {
 // ── NAV ──
 function showPage(id, el) {
   // חסום עמודים שאינם זמינים במסלול הנוכחי
-  if (pageAccess(id) === 'blocked') { showUpgradeModal(); return; }
+  if (pageAccess(id) === 'blocked') {
+    if (userPlan === 'unavailable') showSubscriptionNotice(true);
+    else showUpgradeModal();
+    return;
+  }
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.tab,.bnav-item').forEach(t => t.classList.remove('active'));
   const page = document.getElementById('page-' + id);
