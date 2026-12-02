@@ -58,7 +58,7 @@ form.onsubmit=e=>{e.preventDefault();run(async()=>{
  if(f.kind.value==='expense'&&f.scope.value==='shared'&&home.partner_id){
  if(f.split.value==='equal')share=Math.floor(cents/2);
  else if(f.split.value==='percent'){const p=Number(f.share.value);if(f.share.value===''||!Number.isFinite(p)||p<0||p>100)throw Error('האחוז חייב להיות בין 0 ל־100');share=Math.round(cents*p/100);}
- else share=f.share.value==='0'?0:moneyToCents(f.share.value);
+ else share=/^0(?:\\.0{1,2})?$/.test(f.share.value)?0:moneyToCents(f.share.value);
  if(share>cents)throw Error('החלק לא יכול להיות גדול מהסכום הכולל');}
  if(f.kind.value==='settlement'&&!home.partner_id)throw Error('יש להזמין בן/בת זוג לפני רישום החזר');
  const entryId=await check(sb.rpc('cf_add_home_entry',{home_id:home.id,entry_kind:f.kind.value,entry_scope:f.scope.value,entry_description:f.description.value.trim(),entry_category:f.category.value,cents,payer:f.payer.value,owner_cents:share,entry_date:f.date.value}));
@@ -67,6 +67,6 @@ form.onsubmit=e=>{e.preventDefault();run(async()=>{
  await load();message(uploadError?'התנועה נשמרה, אבל העלאת הקבלה נכשלה. אין להזין את התנועה שוב.':'התנועה נשמרה.');});};
 const today=new Date(),localDate=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
 $('month').value=localDate.slice(0,7);form.elements.date.value=localDate;
-await run(async()=>{const data=await check(sb.auth.getUser());user=data.user;if(!user){$('login').hidden=false;return;}await load();});
+await run(async()=>{const session=await check(sb.auth.getSession());if(!session.session){$('login').hidden=false;return;}const data=await check(sb.auth.getUser());user=data.user;await load();});
 sb.auth.onAuthStateChange((event,session)=>{if(!session){user=null;home=null;entries=[];$('home').hidden=true;$('setup').hidden=true;$('entries').replaceChildren();$('invite-code').replaceChildren();$('login').hidden=false;}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user)run(load);});
