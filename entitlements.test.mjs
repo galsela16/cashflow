@@ -1,0 +1,54 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {PGlite} from '@electric-sql/pglite';
+const uid=n=>`00000000-0000-0000-0000-${String(n).padStart(12,'0')}`;
+test('actual PostgreSQL RLS enforces Free, Basic, Pro, partner and lifetime boundaries',async()=>{
+ const db=new PGlite();
+ try {
+ await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
+ create schema auth; create schema cf_private;
+ create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid',true),'')::uuid$$;
+ grant usage on schema auth to authenticated,anon; grant execute on function auth.uid() to authenticated,anon;
+ create table auth.users(id uuid primary key);
+ create table public.subscriptions(user_id uuid primary key,plan text,status text,trial_start timestamptz,lifetime_free boolean default false);
+ create table public.cf_access_migrations(migration_key text,affected_accounts int);
+ insert into public.cf_access_migrations values('20261205_existing_pilot_lifetime',9);`);
+ for(let n=1;n<=5;n++)await db.query('insert into auth.users values($1)',[uid(n)]);
+ await db.exec(readFileSync('supabase/migrations/20261202_shared_household.sql','utf8'));
+ const names=['balance_snapshots','bank_accounts','child_savings','child_savings_log','goal_deposits','goal_items','home_budgets','home_goals','home_recurring','home_salaries','home_shifts','home_transactions','recurring_expenses','transactions','clients','employee_events','employees','equipment_plans','event_details','event_files','event_workers','google_calendar_tokens'];
+ for(const name of names)await db.exec(`create table public.${name}(id uuid default gen_random_uuid(),user_id uuid,scope text default 'home'); alter table public.${name} enable row level security; grant select,insert,update,delete on public.${name} to authenticated; create policy own_rows on public.${name} to authenticated using(user_id=auth.uid()) with check(user_id=auth.uid());`);
+ // Previous entitlement migration depends on optional split field.
+ await db.exec('alter table cf_households add column split_enabled boolean default false');
+ await db.exec(readFileSync('supabase/migrations/20261206_server_entitlements.sql','utf8'));
+ await db.exec(readFileSync('supabase/migrations/20261207_freemium_billing.sql','utf8'));
+ await db.query("insert into subscriptions(user_id,plan,status,lifetime_free) values($1,'basic','active',false),($2,'pro','active',false),($3,'trial','canceled',true)",[uid(2),uid(3),uid(4)]);
+ const asUser=async(n,sql)=>{await db.exec(`set role authenticated; select set_config('test.uid','${uid(n)}',false)`);try{return await db.query(sql);}finally{await db.exec('reset role');}};
+ assert.equal((await asUser(1,'select cf_current_plan() as plan')).rows[0].plan,'free');
+ for(const [n,plan] of [[2,'basic'],[3,'pro'],[4,'pro']])assert.equal((await asUser(n,'select cf_current_plan() as plan')).rows[0].plan,plan);
+ await asUser(1,`insert into home_transactions(user_id) values('${uid(1)}')`);
+ for(const table of ['home_goals','transactions','employees','bank_accounts'])await assert.rejects(()=>asUser(1,`insert into ${table}(user_id) values('${uid(1)}')`));
+ await asUser(2,`insert into home_goals(user_id) values('${uid(2)}')`);
+ await asUser(2,`insert into bank_accounts(user_id,scope) values('${uid(2)}','home')`);
+ await assert.rejects(()=>asUser(2,`insert into bank_accounts(user_id,scope) values('${uid(2)}','business')`));
+ await assert.rejects(()=>asUser(2,`insert into transactions(user_id) values('${uid(2)}')`));
+ await asUser(3,`insert into transactions(user_id) values('${uid(3)}')`);
+ assert.equal((await asUser(2,'select * from transactions')).rows.length,0);
+ assert.equal((await asUser(3,'select * from home_transactions')).rows.length,0);
+ await assert.rejects(()=>asUser(1,`insert into home_transactions(user_id) values('${uid(2)}')`));
+ const home=(await asUser(3,"select cf_create_home('Shared') as id")).rows[0].id;
+ const token=(await asUser(3,`select cf_invite_partner('${home}') as token`)).rows[0].token;
+ await asUser(5,`select cf_join_home('${token}')`);
+ assert.equal((await asUser(5,'select cf_current_plan() as plan')).rows[0].plan,'basic');
+ await assert.rejects(()=>asUser(5,`insert into employees(user_id) values('${uid(5)}')`));
+ await assert.rejects(()=>asUser(1,"select cf_create_home('Free cannot share')"));
+ await assert.rejects(()=>asUser(1,`select cf_sync_billing('${uid(1)}','sub_fake','pro','active',now())`));
+ await assert.rejects(()=>asUser(1,'select * from cf_checkout_sessions'));
+ await db.query("select cf_sync_billing($1,'sub_new','pro','active','2026-12-05T12:00Z')",[uid(1)]);
+ await db.query("select cf_sync_billing($1,'sub_new','pro','canceled','2026-12-05T13:00Z')",[uid(1)]);
+ await db.query("select cf_sync_billing($1,'sub_new','pro','active','2026-12-05T12:30Z')",[uid(1)]);
+ assert.equal((await asUser(1,'select cf_current_plan() as plan')).rows[0].plan,'free');
+ await db.query("select cf_sync_billing($1,'sub_life','basic','canceled',now())",[uid(4)]);
+ assert.equal((await asUser(4,'select cf_current_plan() as plan')).rows[0].plan,'pro');
+ } finally {await db.close();}
+});

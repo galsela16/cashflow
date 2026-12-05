@@ -28,11 +28,11 @@ const I18N = {
   'שיטת Profit First מובנית': 'Built-in Profit First method',
   'מאובטח ומוצפן — Supabase': 'Secure & encrypted — Supabase',
   'ברוכים הבאים חזרה': 'Welcome back', 'היכנסו לחשבון שלכם כדי להמשיך': 'Sign in to your account to continue',
-  'פתחו חשבון חינם': 'Create a free account', '30 יום ניסיון — ללא כרטיס אשראי': '30-day trial — no credit card',
+  'פתחו חשבון חינם': 'Create a free account', 'מסלול חינמי — ללא כרטיס אשראי': 'Free plan — no credit card',
   'כניסה': 'Login', 'הרשמה חינם': 'Sign up free', 'כניסה לחשבון': 'Sign in', 'התחילו עכשיו': 'Get started',
   'אימייל': 'Email', 'סיסמה': 'Password', 'שכחתי סיסמה': 'Forgot password', 'אימות סיסמה': 'Confirm password',
   'לפחות 6 תווים': 'At least 6 characters', 'הכנס שוב את הסיסמה': 'Re-enter password',
-  'מאובטח ומוצפן · ללא כרטיס אשראי · ניסיון חינם 30 יום': 'Secure & encrypted · No credit card · 30-day free trial',
+  'מאובטח ומוצפן · ללא כרטיס אשראי · מסלול חינמי ללא הגבלת זמן': 'Secure & encrypted · No credit card · Free plan with no time limit',
   // Topbar / nav
   'חשבון מחובר': 'Connected account', 'בחירת מסלול': 'Choose plan', 'הגדרות ואפשרויות': 'Settings & options',
   'שינוי סיסמה': 'Change password', 'יציאה': 'Log out',
@@ -113,7 +113,7 @@ const I18N = {
   'מדיניות פרטיות (Privacy Policy)': 'Privacy Policy', 'מדיניות החזרים (Refund Policy)': 'Refund Policy',
   'תנאי שימוש (Terms of Service)': 'Terms of Service',
   // Upgrade
-  'שדרג לפרו': 'Upgrade to Pro', 'ניהול עובדים, לקוחות ואירועים זמין בתוכנית פרו בסך ₪16 לחודש': 'Employee, client and event management is available in the Pro plan for ₪16/month',
+  'שדרג לפרו': 'Upgrade to Pro', 'ניהול עובדים, לקוחות ואירועים זמין בתוכנית פרו בסך ₪59 לחודש': 'Employee, client and event management is available in the Pro plan for ₪59/month',
   'שדרג עכשיו →': 'Upgrade now →',
   // Plan badges
   'בסיסי': 'Basic', 'פרו ⭐': 'Pro ⭐', 'פג תוקף': 'Expired',
@@ -748,7 +748,7 @@ function switchAuthTab(mode) {
     $('auth-btn').textContent = 'כניסה לחשבון';
   } else {
     $('auth-heading').textContent = 'פתחו חשבון חינם';
-    $('auth-subheading').textContent = '30 יום ניסיון — ללא כרטיס אשראי';
+    $('auth-subheading').textContent = 'מסלול חינמי — ללא כרטיס אשראי';
     $('auth-btn').textContent = 'התחילו עכשיו';
   }
   $('auth-msg').className = 'msg';
@@ -833,7 +833,7 @@ function openSettings() {
   if (adminSec) {
     adminSec.style.display = isAdmin() ? 'block' : 'none';
     if (isAdmin()) {
-      ['off','trial','basic','pro'].forEach(p => {
+      ['off','free','basic','pro'].forEach(p => {
         const btn = $('admin-plan-' + p);
         if (btn) btn.classList.toggle('active', (p === 'off' && !adminPlanOverride) || p === adminPlanOverride);
       });
@@ -870,11 +870,14 @@ function setAdminPlan(plan) {
   // עדכן את המסלול הפעיל ורענן
   userPlan = plan || 'pro';
   // סמן כפתור פעיל
-  ['off','trial','basic','pro'].forEach(p => {
+  ['off','free','basic','pro'].forEach(p => {
     const btn = $('admin-plan-' + p);
     if (btn) btn.classList.toggle('active', (p === 'off' && !plan) || p === plan);
   });
+  if (['free','basic'].includes(userPlan)) appMode = 'home';
+  applyModeVisibility();
   updatePlanUI();
+  if (currentUser) { loadRecurring().then(() => loadAll()); return; }
   if (typeof renderAll === 'function') renderAll();
 }
 
@@ -943,6 +946,7 @@ function populateCategories() {
 }
 
 function applyModeVisibility() {
+  if (!effectiveAdmin() && ['free','basic'].includes(userPlan)) appMode = 'home';
   // הצג/הסתר טאבים ופריטי ניווט לפי המצב
   document.querySelectorAll('[data-mode]').forEach(el => {
     el.style.display = el.getAttribute('data-mode') === appMode ? '' : 'none';
@@ -965,6 +969,7 @@ function applyModeVisibility() {
 }
 
 function setMode(mode) {
+  if (mode === 'business' && !effectiveAdmin() && userPlan !== 'pro') { showUpgradeModal(); return; }
   if (mode === appMode) return;
   appMode = mode;
   localStorage.setItem('cf_mode', mode);
@@ -1083,15 +1088,10 @@ function renderAbundanceBg() {
 // עקיפת תצוגה לאדמין (לבדיקת גרסאות) — null = ללא עקיפה
 let adminPlanOverride = localStorage.getItem('cf_admin_override') || null;
 
-function resolveSubscription(row, now = Date.now()) {
-  if (!row) return { plan: 'unavailable', days: 0 };
-  if (!['trial', 'basic', 'pro'].includes(row.plan)) return { plan: 'unavailable', days: 0 };
-  if (row.status !== 'active') return { plan: 'expired', days: 0 };
-  if (row.plan !== 'trial') return { plan: row.plan, days: 0 };
-  const start = Date.parse(row.trial_start);
-  if (!Number.isFinite(start) || start > now) return { plan: 'unavailable', days: 0 };
-  const days = Math.max(0, Math.ceil((start + 30 * 86400000 - now) / 86400000));
-  return { plan: days > 0 ? 'trial' : 'expired', days };
+function resolveSubscription(row) {
+  if (row?.lifetime_free) return { plan: 'pro', days: 0 };
+  if (!row || row.plan === 'trial' || row.status !== 'active') return { plan: 'free', days: 0 };
+  return { plan: ['free', 'basic', 'pro'].includes(row.plan) ? row.plan : 'unavailable', days: 0 };
 }
 
 function showSubscriptionNotice(unavailable) {
@@ -1123,8 +1123,8 @@ async function loadSubscription() {
   if (!uid) return;
   let resolved = { plan: 'unavailable', days: 0 };
   try {
-    const res = await sb.from('subscriptions').select('plan,status,trial_start').eq('user_id', uid).maybeSingle();
-    if (!res.error) resolved = resolveSubscription(res.data);
+    const res = await sb.rpc('cf_current_plan');
+    if (!res.error && ['free', 'basic', 'pro'].includes(res.data)) resolved = { plan: res.data, days: 0 };
   } catch (_) {
     // A connection failure must never create or restart a trial.
   }
@@ -1133,6 +1133,7 @@ async function loadSubscription() {
   trialDaysLeft = resolved.days;
   // Existing admin preview remains a UI-only override.
   if (isAdmin()) userPlan = adminPlanOverride || 'pro';
+  if (['free', 'basic'].includes(userPlan)) appMode = 'home';
   showSubscriptionNotice(userPlan === 'unavailable');
   updatePlanUI();
 }
@@ -1145,7 +1146,8 @@ function updatePlanUI() {
       planBadge.textContent = currentLang === 'en' ? 'Admin 👑' : 'אדמין 👑';
       planBadge.style.background = '#7c3aed';
     } else {
-      if (userPlan === 'trial') planBadge.textContent = currentLang === 'en' ? ('Trial · ' + trialDaysLeft + ' days') : ('ניסיון · ' + trialDaysLeft + ' ימים');
+      if (userPlan === 'free') planBadge.textContent = currentLang === 'en' ? 'Free' : 'חינם';
+      else if (userPlan === 'trial') planBadge.textContent = currentLang === 'en' ? ('Trial · ' + trialDaysLeft + ' days') : ('ניסיון · ' + trialDaysLeft + ' ימים');
       else if (userPlan === 'basic') planBadge.textContent = currentLang === 'en' ? 'Basic' : 'בסיסי';
       else if (userPlan === 'pro') planBadge.textContent = currentLang === 'en' ? 'Pro ⭐' : 'פרו ⭐';
       else if (userPlan === 'unavailable') planBadge.textContent = currentLang === 'en' ? 'Verification needed' : 'נדרש אימות מנוי';
@@ -1160,11 +1162,8 @@ function updatePlanUI() {
 }
 
 // ── הרשאות לפי מסלול ──
-// basic: בית מלא + דשבורד/הכנסות/חשבונות מלא, השאר קריאה בלבד
-// trial/pro: הכל (חוץ מ-Profit First שהוא אדמין בלבד כרגע)
-// expired: חסום לגמרי עד תשלום
-const BASIC_FULL = ['dashboard', 'transactions', 'accounts', 'goals'];
-const BASIC_READONLY = ['ops', 'equipment', 'alerts'];
+// Free: household dashboard and transactions. Basic: all household tools.
+// Pro: household + business; existing admin-only/hidden features stay restricted.
 const ADMIN_ONLY_PAGES = ['profitfirst'];
 
 // ── עמודים מוסתרים זמנית ──
@@ -1180,17 +1179,20 @@ function pageAccess(id) {
   if (HIDDEN_PAGES.includes(id)) return 'blocked';  // מוסתר זמנית — לא זמין לאף אחד
   if (ADMIN_ONLY_PAGES.includes(id)) return effectiveAdmin() ? 'full' : 'blocked';
   if (effectiveAdmin()) return 'full';
-  if (!['trial', 'basic', 'pro'].includes(userPlan)) return 'blocked';
-  if (userPlan === 'basic') {
-    if (BASIC_FULL.includes(id)) return 'full';
-    if (BASIC_READONLY.includes(id)) return 'readonly';
-    return 'blocked';
-  }
-  return 'full'; // trial / pro
+  if (!['free', 'basic', 'pro'].includes(userPlan)) return 'blocked';
+  if (userPlan === 'pro') return 'full';
+  if (appMode !== 'home') return 'blocked';
+  if (['dashboard', 'transactions', 'settings'].includes(id)) return 'full';
+  return userPlan === 'basic' && ['goals', 'accounts', 'advisor'].includes(id) ? 'full' : 'blocked';
 }
 
 // מסתיר טאבים שאינם רלוונטיים ומסמן טאבים במצב צפייה
 function applyPlanVisibility() {
+  for (const id of ['sal-panel-wrap', 'sh-panel-wrap', 'rec-panel-wrap']) {
+    const section = document.getElementById(id)?.closest('.section');
+    if (section) section.style.display = userPlan === 'free' ? 'none' : (section.dataset.mode && section.dataset.mode !== appMode ? 'none' : '');
+  }
+
   // Profit First — מוסתר מכל מי שאינו אדמין, וגם מאדמין שמדמה מסלול לבדיקה.
   // כשמחזירים גישה, ההצגה חוזרת לפי מצב עסק/בית ולא סתם ל"גלוי".
   const admin = effectiveAdmin();
@@ -1700,7 +1702,17 @@ function renderShifts() {
 async function loadAll() {
   const month = getMonth(), uid = currentUser.id;
   // ── מצב בית: טען רק עסקאות בית + קבועות בית ──
+  if (userPlan === 'unavailable') return;
   if (appMode === 'home') {
+    if (userPlan === 'free') {
+      const result = await sb.from('home_transactions').select('*').eq('user_id', uid).eq('month', month).order('created_at', { ascending: false });
+      if (result.error) { showSubscriptionNotice(true); return; }
+      cachedTx = visibleTransactions(result.data || []);
+      cachedSalaries = []; cachedShifts = []; cachedRecurring = []; cachedAccounts = [];
+      cachedGoals = []; cachedGoalItems = []; cachedChildren = []; cachedMovements = [];
+      cachedEmps = []; cachedEmpEvents = []; cachedClients = []; cachedEventDetails = []; cachedEventWorkers = [];
+      renderHome(); applyPlanVisibility(); return;
+    }
     const txR = await sb.from('home_transactions').select('*').eq('user_id', uid).eq('month', month).order('created_at', { ascending: false });
     cachedTx = visibleTransactions(txR.data || []);
     // אין אירועים/עובדים/לקוחות במצב בית
@@ -2067,6 +2079,7 @@ function renderHome() {
   const salaryTotal = salaries.reduce((sum, s) => sum + (s.amount || 0), 0);
   // שכר מהמשמרות (מעסיקים) — נכנס אוטומטית להכנסות הבית
   const shiftIncome = cachedShifts.reduce((s, x) => s + (Number(x.hours) || 0) * (Number(x.rate) || 0), 0);
+  if (userPlan === 'free') bizSalary = 0;
   const totalIncome = manualIncome + bizSalary + salaryTotal + shiftIncome;
   const totalExpense = expenseRows.reduce((s, t) => s + t.amount, 0);
   const net = totalIncome - totalExpense;
@@ -5655,6 +5668,7 @@ function toggleSalaryPanel() {
 
 // ── RECURRING ──
 async function loadRecurring() {
+  if (userPlan === 'free' || userPlan === 'unavailable') { cachedRecurring = []; renderRecurring(); return; }
   const res = await sb.from(REC_TABLE()).select('*').eq('user_id', currentUser.id).order('created_at');
   cachedRecurring = res.data || [];
   renderRecurring();

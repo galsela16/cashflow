@@ -27,7 +27,15 @@ function fields(){
 async function load(){
  const houses=await check(sb.from('cf_households').select('*'));
  home=houses?.[0];$('setup').hidden=!!home;$('home').hidden=!home;
- if(!home)return;
+ if(!home) {
+   const plan=await check(sb.rpc('cf_current_plan'));
+   $('create').hidden=!['basic','pro'].includes(plan);
+   if(plan==='free')message('יצירת בית משותף כלולה ב־Basic ב־39 ₪ לחודש וב־Pro. אפשר להצטרף לבית של בן/בת זוג עם מנוי.');
+   return;
+ }
+ const entitled=await check(sb.rpc('cf_can_use_household',{p_home:home.id}));
+ if(!entitled){$('home').hidden=true;message('שיתוף הבית דורש מנוי Basic או Pro לאחד מבני הזוג. הנתונים נשמרו.');return;}
+
  $('home-name').textContent=home.name;
  $('members').textContent=home.partner_id?'שני חשבונות מחוברים לבית':'הבית מוכן. אפשר להתחיל לרשום תנועות ולהזמין שותף/ה.';
  $('invite').hidden=!!home.partner_id||home.owner_id!==user.id;

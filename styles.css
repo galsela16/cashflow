@@ -765,3 +765,5 @@ button,input,select,textarea{font-family:inherit}
 @media(max-width:650px){.pricing-heading{display:block}.pricing-settings-toggle{margin-top:12px}.pricing-grid.cols-3{grid-template-columns:1fr 1fr}.pricing-addons{grid-template-columns:1fr}.pricing-crew-row{grid-template-columns:minmax(0,1fr) 108px}.pricing-crew-row>strong{grid-column:1/-1;text-align:right;background:var(--pc-soft);padding:6px 8px;border-radius:7px}.pricing-card{padding:14px}.pricing-custom-addon{grid-template-columns:1fr 100px}}
 @media(max-width:600px){.pricing-shell{padding:1rem .85rem 6rem}}
 @media(max-width:420px){.pricing-grid.cols-3{grid-template-columns:1fr}.pricing-check{align-self:auto}.pricing-heading h1{font-size:23px}}
+
+.billing-plans{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.billing-plans section{padding:16px;border:1px solid var(--border);border-radius:16px}.billing-plans strong{font-size:22px}.billing-plans p{min-height:78px}@media(max-width:600px){.billing-plans{grid-template-columns:1fr}.billing-plans p{min-height:0}}
