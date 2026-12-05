@@ -972,7 +972,7 @@ function setMode(mode) {
   // אם העמוד הנוכחי לא זמין במצב החדש — חזור לדשבורד
   const activePage = document.querySelector('.page.active');
   const activeId = activePage ? activePage.id.replace('page-', '') : '';
-  const businessOnly = ['ops', 'profitfirst', 'alerts', 'equipment'];
+  const businessOnly = ['ops', 'profitfirst', 'alerts', 'equipment', 'forecast'];
   const homeOnly = ['goals', 'advisor'];
   const invalid = (mode === 'home' && businessOnly.includes(activeId)) ||
                   (mode === 'business' && homeOnly.includes(activeId)) ||
@@ -1181,6 +1181,7 @@ function pageAccess(id) {
   if (ADMIN_ONLY_PAGES.includes(id)) return effectiveAdmin() ? 'full' : 'blocked';
   if (effectiveAdmin()) return 'full';
   if (!['trial', 'basic', 'pro'].includes(userPlan)) return 'blocked';
+  if (id === 'annualplan') return userPlan === 'basic' && appMode !== 'home' ? 'blocked' : 'full';
   if (userPlan === 'basic') {
     if (BASIC_FULL.includes(id)) return 'full';
     if (BASIC_READONLY.includes(id)) return 'readonly';
@@ -3820,6 +3821,59 @@ function calcCompound() {
 }
 
 // ── סיכום שנתי ──
+const AP_MONTHS = ['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+let annualPlanScope = '', annualPlanYear = 0, annualPlanRows = [];
+function annualPlanNumber(value) { return Math.max(0, Math.round((Number(value) || 0) * 100) / 100); }
+async function renderAnnualPlan() {
+  if (!currentUser || !$('ap-year')) return;
+  const select = $('ap-year'), thisYear = new Date().getFullYear();
+  if (!select.options.length) {
+    for (let year = thisYear - 2; year <= thisYear + 5; year++) select.add(new Option(String(year), String(year)));
+    select.value = String(thisYear);
+  }
+  const scope = appMode, year = Number(select.value);
+  annualPlanScope = scope; annualPlanYear = year;
+  $('ap-scope').textContent = scope === 'home' ? 'בית' : 'עסק';
+  $('ap-status').textContent = 'טוען…';
+  const [plan, actual] = await Promise.all([
+    sb.from('annual_plans').select('month,income_target,expense_target').eq('user_id',currentUser.id).eq('scope',scope).eq('year',year),
+    sb.from(scope === 'home' ? 'home_transactions' : 'transactions').select('month,amount,type,cashflow_status,category,description').eq('user_id',currentUser.id).gte('month',year+'-01').lte('month',year+'-12')
+  ]);
+  if (scope !== appMode || year !== Number(select.value)) return;
+  if (plan.error || actual.error) { $('ap-status').textContent = 'לא ניתן לטעון את התכנון. יש לוודא שמסד הנתונים עודכן.'; return; }
+  const targets = new Map((plan.data || []).map(row => [row.month, row]));
+  const totals = Array.from({length:12}, () => ({income:0,expense:0}));
+  (actual.data || []).forEach(tx => {
+    if ((tx.cashflow_status || 'paid') !== 'paid') return;
+    const i = Number((tx.month || '').slice(5,7)) - 1;
+    if (i < 0 || i > 11) return;
+    totals[i][tx.type === 'income' ? 'income' : 'expense'] += Number(tx.amount) || 0;
+  });
+  annualPlanRows = totals.map((actualMonth, i) => ({...actualMonth, incomeTarget:Number(targets.get(i+1)?.income_target)||0, expenseTarget:Number(targets.get(i+1)?.expense_target)||0}));
+  $('ap-rows').innerHTML = annualPlanRows.map((row,i) => `<tr><th>${AP_MONTHS[i]}</th><td><input type="number" min="0" step="0.01" data-ap="incomeTarget" data-month="${i}" value="${row.incomeTarget}" aria-label="הכנסות מתוכננות ${AP_MONTHS[i]}"></td><td><input type="number" min="0" step="0.01" data-ap="expenseTarget" data-month="${i}" value="${row.expenseTarget}" aria-label="הוצאות מתוכננות ${AP_MONTHS[i]}"></td><td data-ap-net="${i}">${fmt(row.incomeTarget-row.expenseTarget)}</td><td>${fmt(row.income)}</td><td>${fmt(row.expense)}</td><td>${fmt(row.income-row.expense)}</td></tr>`).join('');
+  $('ap-rows').oninput = event => {
+    const input = event.target;
+    if (!input.dataset.ap) return;
+    annualPlanRows[Number(input.dataset.month)][input.dataset.ap] = annualPlanNumber(input.value);
+    updateAnnualPlanTotals();
+  };
+  updateAnnualPlanTotals();
+  $('ap-status').textContent = '';
+}
+function updateAnnualPlanTotals() {
+  const sum = key => annualPlanRows.reduce((total,row) => total + row[key],0);
+  const plannedIncome=sum('incomeTarget'), plannedExpense=sum('expenseTarget'), income=sum('income'), expense=sum('expense');
+  annualPlanRows.forEach((row,i) => { const cell = document.querySelector(`[data-ap-net="${i}"]`); if (cell) cell.textContent = fmt(row.incomeTarget-row.expenseTarget); });
+  $('ap-summary').innerHTML = `<div>הכנסות מתוכננות <strong>${fmt(plannedIncome)}</strong></div><div>הוצאות מתוכננות <strong>${fmt(plannedExpense)}</strong></div><div>יתרה מתוכננת <strong>${fmt(plannedIncome-plannedExpense)}</strong></div>`;
+  $('ap-total').innerHTML = `<tr><th>סה״כ</th><td>${fmt(plannedIncome)}</td><td>${fmt(plannedExpense)}</td><td>${fmt(plannedIncome-plannedExpense)}</td><td>${fmt(income)}</td><td>${fmt(expense)}</td><td>${fmt(income-expense)}</td></tr>`;
+}
+async function saveAnnualPlan() {
+  if (!currentUser || annualPlanScope !== appMode || annualPlanYear !== Number($('ap-year').value) || pageAccess('annualplan') !== 'full') return;
+  const button=$('ap-save'); button.disabled=true; $('ap-status').textContent='שומר…';
+  const payload=annualPlanRows.map((row,i) => ({user_id:currentUser.id,scope:annualPlanScope,year:annualPlanYear,month:i+1,income_target:annualPlanNumber(row.incomeTarget),expense_target:annualPlanNumber(row.expenseTarget)}));
+  const {error}=await sb.from('annual_plans').upsert(payload,{onConflict:'user_id,scope,year,month'});
+  $('ap-status').textContent=error ? 'השמירה נכשלה. נסה שוב.' : 'התכנון נשמר'; button.disabled=false;
+}
 function openAnnualModal() {
   const m = $('annual-modal');
   if (m) m.style.display = 'flex';
@@ -5939,6 +5993,7 @@ function showPage(id, el) {
   if (id === 'goals') { calcCompound(); renderHomeGoalsList(); renderChildren(); }
   if (id === 'equipment') renderEquipment();
   if (id === 'forecast') renderForecast();
+  if (id === 'annualplan') renderAnnualPlan();
   if (id === 'accounts') { renderAccounts(); loadSnapshots().then(renderReconcile); }
   if (id === 'advisor') renderAdvisor();
   applyReadOnly();

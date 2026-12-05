@@ -17,10 +17,10 @@
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js" defer></script>
-<link rel="stylesheet" href="/styles.css?v=2.5.8" />
+<link rel="stylesheet" href="/styles.css?v=2.5.9" />
 </head>
 <body>
-<div id="app-version" style="position:fixed;left:8px;bottom:6px;z-index:99999;font:600 10px/1.2 system-ui;color:#64748b;background:rgba(255,255,255,.88);border:1px solid #e2e8f0;border-radius:999px;padding:3px 7px;pointer-events:none">v2.5.8</div>
+<div id="app-version" style="position:fixed;left:8px;bottom:6px;z-index:99999;font:600 10px/1.2 system-ui;color:#64748b;background:rgba(255,255,255,.88);border:1px solid #e2e8f0;border-radius:999px;padding:3px 7px;pointer-events:none">v2.5.9</div>
 <script>(function(){try{var t=localStorage.getItem('cf_theme');if(t&&t!=='classic')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 
 <div id="auth-screen">
@@ -153,6 +153,7 @@
     <div class="tabs">
       <button class="tab active" data-page="dashboard" onclick="showPage('dashboard',this)">📊 דשבורד</button>
       <button class="tab" data-page="transactions" onclick="showPage('transactions',this)">💸 הכנסות/הוצאות</button>
+      <button class="tab" data-page="annualplan" onclick="showPage('annualplan',this)">📅 תכנון שנתי</button>
       <button class="tab" data-mode="business" data-page="ops" onclick="showPage('ops',this)">🎯 תפעול ואירועים</button>
       <button class="tab" data-mode="business" data-adminonly="1" onclick="showPage('profitfirst',this)">🏦 Profit First</button>
       <button class="tab" data-mode="home" onclick="showPage('goals',this)">🐷 חיסכונות</button>
@@ -722,6 +723,17 @@
       <div class="adv-disclaimer">🔒 הנתונים נשלחים מוצפנים לצורך מתן התשובה · אינו תחליף לייעוץ פיננסי או מס מקצועי</div>
     </div>
 
+    <div id="page-annualplan" class="page">
+      <div class="section">
+        <div class="section-title">📅 תכנון שנתי · <span id="ap-scope">בית</span></div>
+        <p class="muted">קובעים יעד הכנסות והוצאות לכל חודש ומשווים לתנועות ששולמו ונרשמו בפועל. הסכומים בשקלים.</p>
+        <div class="ap-controls"><label>שנה <select id="ap-year" onchange="renderAnnualPlan()"></select></label><span id="ap-status" role="status"></span></div>
+        <div class="ap-summary" id="ap-summary"></div>
+        <div class="ap-scroll"><table class="ap-table"><thead><tr><th>חודש</th><th>הכנסות מתוכננות</th><th>הוצאות מתוכננות</th><th>יתרה מתוכננת</th><th>הכנסות בפועל</th><th>הוצאות בפועל</th><th>יתרה בפועל</th></tr></thead><tbody id="ap-rows"></tbody><tfoot id="ap-total"></tfoot></table></div>
+        <button class="btn-add" id="ap-save" onclick="saveAnnualPlan()">שמירת התכנון</button>
+      </div>
+    </div>
+
     <!-- future planning / forecast (business mode) -->
     <div id="page-forecast" class="page">
       <div class="section">
@@ -903,6 +915,7 @@
   <div class="bottom-nav">
     <button class="bnav-item active" onclick="showPage('dashboard',this)" data-page="dashboard"><span class="bnav-icon">📊</span>סיכום</button>
     <button class="bnav-item" onclick="showPage('transactions',this)" data-page="transactions"><span class="bnav-icon">💸</span>הכנסות</button>
+    <button class="bnav-item" onclick="showPage('annualplan',this)" data-page="annualplan"><span class="bnav-icon">📅</span>תכנון שנתי</button>
     <button class="bnav-item" data-mode="business" onclick="showPage('ops',this)" data-page="ops"><span class="bnav-icon">🎯</span>תפעול</button>
     <button class="bnav-item" data-mode="business" data-adminonly="1" onclick="showPage('profitfirst',this)" data-page="profitfirst"><span class="bnav-icon">🏦</span>Profit First</button>
     <button class="bnav-item" data-mode="home" onclick="showPage('goals',this)" data-page="goals"><span class="bnav-icon">🐷</span>חיסכונות</button>
@@ -1236,7 +1249,7 @@
 </div>
 
 <script src="/pricing.js?v=2.5.8"></script>
-<script src="/app.js?v=2.5.8"></script>
+<script src="/app.js?v=2.5.9"></script>
 <script src="/pwa.js?v=2.5.8" defer></script>
 </body>
 </html>

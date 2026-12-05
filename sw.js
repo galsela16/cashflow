@@ -1,10 +1,10 @@
 // CashflowHQ Service Worker — network-first navigation, fast static fallback
-const CACHE = 'cashflowhq-v258-monthly-only';
+const CACHE = 'cashflowhq-v259-annual-planning';
 
 const CORE = [
   '/',
-  '/styles.css?v=2.5.8',
-  '/app.js?v=2.5.8',
+  '/styles.css?v=2.5.9',
+  '/app.js?v=2.5.9',
   '/pricing.js?v=2.5.8',
   '/pdf-font.js',
   '/pwa.js?v=2.5.8',
