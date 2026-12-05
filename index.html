@@ -17,7 +17,7 @@
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js" defer></script>
-<link rel="stylesheet" href="/styles.css?v=2.5.8" />
+<link rel="stylesheet" href="/styles.css?v=2.6.1" />
 </head>
 <body>
 <div id="app-version" style="position:fixed;left:8px;bottom:6px;z-index:99999;font:600 10px/1.2 system-ui;color:#64748b;background:rgba(255,255,255,.88);border:1px solid #e2e8f0;border-radius:999px;padding:3px 7px;pointer-events:none">v2.5.8</div>
@@ -69,7 +69,7 @@
       <button class="btn-primary" id="auth-btn" onclick="doAuth()">כניסה לחשבון</button>
       <div class="auth-trust">
         <span class="auth-trust-icon">🔒</span>
-        <span>מאובטח ומוצפן · ללא כרטיס אשראי · ניסיון חינם 30 יום</span>
+        <span>מאובטח ומוצפן · ללא כרטיס אשראי · מסלול חינמי ללא הגבלת זמן</span>
       </div>
       <div class="msg" id="auth-msg"></div>
     </div>
@@ -153,11 +153,12 @@
     <div class="tabs">
       <button class="tab active" data-page="dashboard" onclick="showPage('dashboard',this)">📊 דשבורד</button>
       <button class="tab" data-page="transactions" onclick="showPage('transactions',this)">💸 הכנסות/הוצאות</button>
+      <button class="tab" data-page="annualplan" onclick="showPage('annualplan',this)">📅 תכנון שנתי</button>
       <button class="tab" data-mode="business" data-page="ops" onclick="showPage('ops',this)">🎯 תפעול ואירועים</button>
       <button class="tab" data-mode="business" data-adminonly="1" onclick="showPage('profitfirst',this)">🏦 Profit First</button>
-      <button class="tab" data-mode="home" onclick="showPage('goals',this)">🐷 חיסכונות</button>
+      <button class="tab" data-mode="home" data-page="goals" onclick="showPage('goals',this)">🐷 חיסכונות</button>
       <button class="tab" data-mode="home" data-page="advisor" onclick="showPage('advisor',this)">💬 יועץ</button>
-      <button class="tab" data-mode="business" onclick="showPage('equipment',this)">📈 השקעות לעסק</button>
+      <button class="tab" data-mode="business" data-page="equipment" onclick="showPage('equipment',this)">📈 השקעות לעסק</button>
       <button class="tab" data-mode="business" data-page="forecast" onclick="showPage('forecast',this)">🔮 תכנון עתידי</button>
       <button class="tab" data-page="accounts" onclick="showPage('accounts',this)">💳 מצב חשבונות</button>
       <button class="tab" data-mode="business" data-page="alerts" onclick="showPage('alerts',this)">🔔 התראות</button>
@@ -722,6 +723,17 @@
       <div class="adv-disclaimer">🔒 הנתונים נשלחים מוצפנים לצורך מתן התשובה · אינו תחליף לייעוץ פיננסי או מס מקצועי</div>
     </div>
 
+    <div id="page-annualplan" class="page">
+      <div class="section">
+        <div class="section-title">📅 תכנון שנתי · <span id="ap-scope">בית</span></div>
+        <p class="muted">קובעים יעד הכנסות והוצאות לכל חודש ומשווים לתנועות ששולמו ונרשמו בפועל. הסכומים בשקלים.</p>
+        <div class="ap-controls"><label>שנה <select id="ap-year" onchange="renderAnnualPlan()"></select></label><span id="ap-status" role="status"></span></div>
+        <div class="ap-summary" id="ap-summary"></div>
+        <div class="ap-scroll"><table class="ap-table"><thead><tr><th>חודש</th><th>הכנסות מתוכננות</th><th>הוצאות מתוכננות</th><th>יתרה מתוכננת</th><th>הכנסות בפועל</th><th>הוצאות בפועל</th><th>יתרה בפועל</th></tr></thead><tbody id="ap-rows"></tbody><tfoot id="ap-total"></tfoot></table></div>
+        <button class="btn-add" id="ap-save" onclick="saveAnnualPlan()">שמירת התכנון</button>
+      </div>
+    </div>
+
     <!-- future planning / forecast (business mode) -->
     <div id="page-forecast" class="page">
       <div class="section">
@@ -903,11 +915,12 @@
   <div class="bottom-nav">
     <button class="bnav-item active" onclick="showPage('dashboard',this)" data-page="dashboard"><span class="bnav-icon">📊</span>סיכום</button>
     <button class="bnav-item" onclick="showPage('transactions',this)" data-page="transactions"><span class="bnav-icon">💸</span>הכנסות</button>
+    <button class="bnav-item" onclick="showPage('annualplan',this)" data-page="annualplan"><span class="bnav-icon">📅</span>תכנון שנתי</button>
     <button class="bnav-item" data-mode="business" onclick="showPage('ops',this)" data-page="ops"><span class="bnav-icon">🎯</span>תפעול</button>
     <button class="bnav-item" data-mode="business" data-adminonly="1" onclick="showPage('profitfirst',this)" data-page="profitfirst"><span class="bnav-icon">🏦</span>Profit First</button>
-    <button class="bnav-item" data-mode="home" onclick="showPage('goals',this)" data-page="goals"><span class="bnav-icon">🐷</span>חיסכונות</button>
+    <button class="bnav-item" data-mode="home" data-page="goals" onclick="showPage('goals',this)" data-page="goals"><span class="bnav-icon">🐷</span>חיסכונות</button>
     <button class="bnav-item" data-mode="home" onclick="showPage('advisor',this)" data-page="advisor"><span class="bnav-icon">💬</span>יועץ</button>
-    <button class="bnav-item" data-mode="business" onclick="showPage('equipment',this)" data-page="equipment"><span class="bnav-icon">📈</span>השקעות</button>
+    <button class="bnav-item" data-mode="business" data-page="equipment" onclick="showPage('equipment',this)" data-page="equipment"><span class="bnav-icon">📈</span>השקעות</button>
     <button class="bnav-item" data-mode="business" onclick="showPage('forecast',this)" data-page="forecast"><span class="bnav-icon">🔮</span>תכנון</button>
     <button class="bnav-item" onclick="showPage('accounts',this)" data-page="accounts"><span class="bnav-icon">💳</span>חשבונות</button>
     <button class="bnav-item" data-mode="business" onclick="showPage('alerts',this)" data-page="alerts"><span class="bnav-icon">🔔</span>התראות</button>
@@ -919,15 +932,19 @@
 
 <!-- Upgrade Modal -->
 <div class="modal-overlay" id="upgrade-modal" style="display:none" onclick="if(event.target===this)closeUpgradeModal()">
-  <div class="modal" style="max-width:400px;text-align:center">
-    <div class="modal-body" style="padding:2rem">
-      <div style="font-size:48px;margin-bottom:16px">⭐</div>
-      <div style="font-size:20px;font-weight:700;margin-bottom:8px">שדרג לפרו</div>
-      <div style="font-size:14px;color:var(--muted);margin-bottom:24px">ניהול עובדים, לקוחות ואירועים זמין בתוכנית פרו בסך ₪16 לחודש</div>
-      <a href="https://cashflowhq.app/#pricing" target="_blank" class="btn-add" style="display:block;margin-bottom:12px;text-decoration:none;text-align:center">שדרג עכשיו →</a>
-      <button class="btn-outline" onclick="closeUpgradeModal()">ביטול</button>
-    </div>
+ <div class="modal" style="max-width:620px;text-align:center" role="dialog" aria-modal="true" aria-label="מסלולי Cashflow">
+  <div class="modal-body" style="padding:2rem">
+   <h2>המסלול שמתאים לך</h2>
+   <p>מחירים חודשיים כולל מס. מנוי אחד לבית מכסה את שני בני הזוג.</p>
+   <div class="billing-plans">
+    <section><h3>Free</h3><strong>חינם</strong><p>דשבורד והכנסות/הוצאות לבית, למשתמש אחד.</p><button class="btn-outline" onclick="closeUpgradeModal()">סגירה</button></section>
+    <section><h3>Basic · זוגי</h3><strong>39 ₪ / חודש</strong><p>כל כלי ניהול משק הבית ושיתוף עם בן/בת הזוג.</p><button class="btn-add" data-checkout="basic" onclick="startCheckout('basic')">בחירת Basic</button></section>
+    <section><h3>Pro · עסקי</h3><strong>59 ₪ / חודש</strong><p>כל מה שב־Basic וכל כלי ניהול העסק הזמינים באפליקציה.</p><button class="btn-add" data-checkout="pro" onclick="startCheckout('pro')">בחירת Pro</button></section>
+   </div>
+   <p id="billing-message" role="status" aria-live="polite"></p>
+   <button class="btn-outline" onclick="closeUpgradeModal()">סגירה</button>
   </div>
+ </div>
 </div>
 
 <!-- Update All Balances Modal -->
@@ -1096,7 +1113,7 @@
         <div style="font-size:12px;color:var(--muted);margin-bottom:10px">החלף בין מסלולים כדי לבדוק איך האפליקציה נראית. לא משפיע על המנוי האמיתי שלך.</div>
         <div class="view-toggle" style="width:100%;flex-wrap:wrap">
           <button class="view-toggle-btn" id="admin-plan-off" onclick="setAdminPlan(null)">אדמין (מלא)</button>
-          <button class="view-toggle-btn" id="admin-plan-trial" onclick="setAdminPlan('trial')">ניסיון</button>
+          <button class="view-toggle-btn" id="admin-plan-free" onclick="setAdminPlan('free')">חינם</button>
           <button class="view-toggle-btn" id="admin-plan-basic" onclick="setAdminPlan('basic')">בסיסי</button>
           <button class="view-toggle-btn" id="admin-plan-pro" onclick="setAdminPlan('pro')">פרו</button>
         </div>
@@ -1236,7 +1253,8 @@
 </div>
 
 <script src="/pricing.js?v=2.5.8"></script>
-<script src="/app.js?v=2.5.8"></script>
+<script src="/app.js?v=2.6.1"></script>
+<script src="/billing.js?v=2.6.0"></script>
 <script src="/pwa.js?v=2.5.8" defer></script>
 </body>
 </html>

@@ -1,0 +1,6 @@
+[functions.create-checkout]
+verify_jwt = false
+# create-checkout verifies the user's JWT with auth.getUser itself.
+[functions.paddle-webhook]
+verify_jwt = false
+# Paddle does not supply a Supabase JWT; HMAC verification is mandatory in handler.
