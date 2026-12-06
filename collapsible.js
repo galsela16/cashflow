@@ -11,12 +11,12 @@
   document.head.appendChild(style);
 
   function init() {
-    document.querySelectorAll('.section,.overview-panel,.dash-group,.pricing-card,.settings-section').forEach((panel, index) => {
+    document.querySelectorAll('.section,.overview-panel,.dash-group,.pricing-card,.settings-section,.card,.hero-item').forEach((panel, index) => {
       if (panel.dataset.foldReady) return;
       panel.dataset.foldReady = '1';
       const heading = panel.firstElementChild;
-      if (!heading || heading.classList.contains('mv-toggle') || heading.hasAttribute('onclick') ||
-          !heading.matches('.section-title,.overview-panel-head,.dash-group-title,.pricing-card-head,.settings-section-title,h2,h3') &&
+      if (!heading || panel.hasAttribute('onclick') || heading.classList.contains('mv-toggle') || heading.hasAttribute('onclick') ||
+          !heading.matches('.section-title,.overview-panel-head,.dash-group-title,.pricing-card-head,.settings-section-title,.card-label,.hero-label,h2,h3') &&
           !heading.querySelector('.section-title,h2,h3')) return;
       const title = (heading.querySelector('.section-title,h2,h3') || heading).textContent.trim();
       if (!title || panel.children.length < 2) return;
