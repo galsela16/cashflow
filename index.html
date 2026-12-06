@@ -17,10 +17,10 @@
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js" defer></script>
-<link rel="stylesheet" href="/styles.css?v=2.6.1" />
+<link rel="stylesheet" href="/styles.css?v=2.6.2" />
 </head>
 <body>
-<div id="app-version" style="position:fixed;left:8px;bottom:6px;z-index:99999;font:600 10px/1.2 system-ui;color:#64748b;background:rgba(255,255,255,.88);border:1px solid #e2e8f0;border-radius:999px;padding:3px 7px;pointer-events:none">v2.5.8</div>
+<div id="app-version" style="position:fixed;left:8px;bottom:6px;z-index:99999;font:600 10px/1.2 system-ui;color:#64748b;background:rgba(255,255,255,.88);border:1px solid #e2e8f0;border-radius:999px;padding:3px 7px;pointer-events:none">v2.6.2</div>
 <script>(function(){try{var t=localStorage.getItem('cf_theme');if(t&&t!=='classic')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 
 <div id="auth-screen">
@@ -240,19 +240,6 @@
         </section>
 
         <div class="overview-grid">
-          <section class="overview-panel cf30-section" id="cf30-section">
-            <div class="overview-panel-head">
-              <div><h2>תזרים ל־30 הימים הקרובים</h2><p>מה צפוי להיכנס ולצאת</p></div>
-              <span class="cf30-net" id="cf30-net">—</span>
-            </div>
-            <div class="cf30-stats">
-              <div><span>צפוי להיכנס</span><strong class="c-green" id="cf30-income">—</strong></div>
-              <div><span>צפוי לצאת</span><strong class="c-red" id="cf30-expense">—</strong></div>
-              <div><span>שינוי נטו</span><strong id="cf30-change">—</strong></div>
-            </div>
-            <div class="cf30-list" id="cf30-list"></div>
-          </section>
-
           <section class="overview-panel attention-panel" id="today-attention">
             <div class="overview-panel-head">
               <div><h2>דורש טיפול היום</h2><p>הפעולות שהכי חשוב לסגור</p></div>
@@ -1228,7 +1215,7 @@
 </div>
 
 <script src="/pricing.js?v=2.5.8"></script>
-<script src="/app.js?v=2.6.1"></script>
+<script src="/app.js?v=2.6.2"></script>
 <script src="/billing.js?v=2.6.0"></script>
 <script src="/pwa.js?v=2.5.8" defer></script>
 </body>

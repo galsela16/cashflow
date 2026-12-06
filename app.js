@@ -149,7 +149,7 @@ function t(s) { if (currentLang === 'en' && I18N[s] !== undefined && I18N[s] !==
 
 let currentUser = null;
 let cachedTx = [], cachedEmps = [], cachedEmpEvents = [], cachedClients = [];
-let cachedEventDetails = [], cachedEventWorkers = [], cachedRecurring = [], cachedForecastTx = [];
+let cachedEventDetails = [], cachedEventWorkers = [], cachedRecurring = [];
 let gcalEvents = [], allRenderedEvents = [];
 let profitBreakdownData = null;
 let eventViewMode = 'list';
@@ -1729,8 +1729,7 @@ async function loadAll() {
     await loadChildren();
     await loadGoals();
     await loadShifts();
-    await loadCashflow30();
-    renderShifts();
+      renderShifts();
     populateAccountSelect();
     renderAccounts();
     loadSnapshots();
@@ -1759,7 +1758,6 @@ async function loadAll() {
   // Monthly totals do not depend on internal bank receipt synchronization.
   // Complete recurring imports and the forecast, then show the dashboard first.
   await autoImportRecurring(month, uid, cachedTx);
-  await loadCashflow30();
   renderAll();
 
   // Preserve bank synchronization and ordering, but do not hold up the table.
@@ -1776,98 +1774,6 @@ async function loadAll() {
   loadSnapshots();
   // סנכרון יומן גוגל אוטומטי ברקע (לא מעכב את שאר הטעינה)
   loadGCal();
-}
-
-async function loadCashflow30() {
-  const start = todayYmd();
-  const end = addDays(start, 30);
-  const inWindow = date => date >= start && date <= end;
-  const rows = [];
-
-  // כלל העסק: הכנסות של חודש מסוים מתקבלות ב-10 בחודש הבא,
-  // והוצאות של אותו חודש משולמות ב-15 בחודש הבא.
-  if (appMode === 'business') {
-    // הדשבורד החודשי טוען בדרך כלל רק חודש אחד. לתחזית 30 הימים
-    // נטען כאן גם את הרשומות הרלוונטיות לחודש הבא.
-    let forecastSourceTx = cachedTx;
-    const futureResult = await sb.from('transactions').select('*')
-      .eq('user_id', currentUser.id)
-      .gte('month', start.slice(0, 7))
-      .lte('month', end.slice(0, 7));
-    if (!futureResult.error && futureResult.data) {
-      const byId = new Map();
-      cachedTx.concat(futureResult.data).forEach(tx => byId.set(tx.id, tx));
-      forecastSourceTx = Array.from(byId.values());
-    }
-    forecastSourceTx.forEach(tx => {
-      if (isEventReceiptMovement(tx)) return;
-      // תנועה שכבר בוצעה שייכת ליתרה בפועל ולא לתחזית העתידית.
-      // בעבר כל תנועות העסק הוכנסו לכאן מחדש כ״צפויות״, מה שיכול היה לנפח
-      // את תחזית 30/91 הימים ולהציג כסף שכבר נכנס או יצא פעם נוספת.
-      if (!txIsExpected(tx)) return;
-      const month = tx.month || (tx.expected_date ? tx.expected_date.slice(0, 7) : getMonth());
-      const forecastDate = tx.expected_date || nextMonthCashflowDate(month, tx.type === 'income' ? 10 : 15);
-      if (!inWindow(forecastDate) || Number(tx.amount) <= 0) return;
-      rows.push(Object.assign({}, tx, { expected_date: forecastDate, cashflow_status: 'expected' }));
-    });
-  } else {
-    cachedTx.filter(tx => txIsExpected(tx) && inWindow(txCashflowDate(tx))).forEach(tx => rows.push(tx));
-  }
-
-  if (appMode === 'business') {
-    cachedEventDetails.forEach(event => {
-      const remaining = Math.max(0, (Number(event.price) || 0) - (Number(event.paid_amount) || 0));
-      const eventMonth = event.event_date ? event.event_date.slice(0, 7) : (event.month || getMonth());
-      const googleDate = googleDateForDetail(event);
-      const correctedEventDate = googleDate || event.event_date;
-      const correctedMonth = correctedEventDate ? correctedEventDate.slice(0, 7) : eventMonth;
-      const forecastDate = event.expected_payment_date || nextMonthCashflowDate(correctedMonth, 10);
-      if (!inWindow(forecastDate) || mvIsPaid(event.status) || remaining <= 0) return;
-      rows.push({ id: 'event-' + event.id, event_id: event.id, description: event.event_title || 'אירוע', amount: remaining, type: 'income', expected_date: forecastDate, cashflow_status: 'expected' });
-    });
-
-    // גם שכר שטרם שולם הוא הוצאה צפויה ב-15 בחודש הבא.
-    const addSalary = (item, prefix, relatedMonth) => {
-      if (item.status === 'שולם' || Number(item.amount) <= 0) return;
-      const itemMonth = item.month || (item.date ? item.date.slice(0, 7) : relatedMonth) || getMonth();
-      const forecastDate = nextMonthCashflowDate(itemMonth, 15);
-      if (!inWindow(forecastDate)) return;
-      rows.push({ id: prefix + item.id, description: item.event_name || 'שכר עובדים', amount: Number(item.amount) || 0, type: 'expense', expected_date: forecastDate, cashflow_status: 'expected' });
-    };
-    cachedEmpEvents.forEach(item => addSalary(item, 'salary-'));
-    cachedEventWorkers.forEach(item => {
-      const event = cachedEventDetails.find(detail => detail.id === item.event_detail_id);
-      const eventMonth = event && event.event_date ? event.event_date.slice(0, 7) : (event ? event.month : null);
-      addSalary(item, 'worker-', eventMonth);
-    });
-  }
-
-  cachedForecastTx = rows.sort((a, b) => txCashflowDate(a).localeCompare(txCashflowDate(b)));
-}
-
-function nextMonthCashflowDate(month, day) {
-  const parts = String(month || getMonth()).split('-');
-  const date = new Date(Number(parts[0]), Number(parts[1]), day);
-  return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
-}
-
-function renderCashflow30() {
-  const section = $('cf30-section');
-  if (!section) return;
-  const end30 = addDays(todayYmd(), 30);
-  const rows = cachedForecastTx.filter(tx => txCashflowDate(tx) >= todayYmd() && txCashflowDate(tx) <= end30)
-    .sort((a, b) => txCashflowDate(a).localeCompare(txCashflowDate(b)));
-  const income = rows.filter(tx => tx.type === 'income').reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
-  const expense = rows.filter(tx => tx.type === 'expense').reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
-  const change = income - expense;
-  $('cf30-income').textContent = fmt(income);
-  $('cf30-expense').textContent = fmt(expense);
-  $('cf30-change').textContent = (change >= 0 ? '+' : '−') + fmt(Math.abs(change));
-  $('cf30-change').style.color = change >= 0 ? 'var(--green)' : 'var(--red)';
-  $('cf30-net').textContent = rows.length ? rows.length + ' תנועות צפויות' : 'אין תנועות צפויות';
-  $('cf30-list').innerHTML = rows.length
-    ? rows.slice(0, 6).map(tx => '<div class="cf30-row"' + (tx.event_id ? ' style="cursor:pointer" onclick="openSheetEvent(\'' + tx.event_id + '\')" title="עריכת אירוע"' : '') + '><span class="cf30-date">' + esc(txCashflowDate(tx)) + '</span><span>' + esc(tx.description || '') + (tx.event_id ? ' <small style="color:var(--blue);font-weight:700">✎ עריכה</small>' : '') + '</span><span class="cf30-amount" style="color:' + (tx.type === 'income' ? 'var(--green)' : 'var(--red)') + '">' + (tx.type === 'income' ? '+' : '−') + fmt(tx.amount || 0) + '</span></div>').join('')
-    : '<div class="empty" style="padding:10px 0">הוסיפו רשומה וסמנו אותה כ״צפוי״ כדי לראות כאן את התזרים העתידי.</div>';
 }
 
 // תנועות שבוצעו אך לא שויכו לחשבון: הן עדיין כסף אמיתי של העסק.
@@ -2084,7 +1990,6 @@ function renderHome() {
   const totalIncome = manualIncome + bizSalary + salaryTotal + shiftIncome;
   const totalExpense = expenseRows.reduce((s, t) => s + t.amount, 0);
   const net = totalIncome - totalExpense;
-  renderCashflow30();
 
   // כרטיסי סיכום
   if ($('h-income')) $('h-income').textContent = fmt(totalIncome);
@@ -3881,7 +3786,6 @@ function renderAll() {
     localStorage.setItem('cf_biz_salary', JSON.stringify(bizSalary));
   } catch (e) {}
   if ($('profit-breakdown') && $('profit-breakdown').style.display !== 'none') renderProfitBreakdown();
-  renderCashflow30();
   renderBusinessOverview(pendingEmpSalary + pendingWorkerSalary);
 
   $('d-income').textContent = fmt(income);
