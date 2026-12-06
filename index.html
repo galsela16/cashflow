@@ -159,7 +159,6 @@
       <button class="tab" data-mode="home" data-page="goals" onclick="showPage('goals',this)">🐷 חיסכונות</button>
       <button class="tab" data-mode="home" data-page="advisor" onclick="showPage('advisor',this)">💬 יועץ</button>
       <button class="tab" data-mode="business" data-page="equipment" onclick="showPage('equipment',this)">📈 השקעות לעסק</button>
-      <button class="tab" data-mode="business" data-page="forecast" onclick="showPage('forecast',this)">🔮 תכנון עתידי</button>
       <button class="tab" data-page="accounts" onclick="showPage('accounts',this)">💳 מצב חשבונות</button>
       <button class="tab" data-mode="business" data-page="alerts" onclick="showPage('alerts',this)">🔔 התראות</button>
     </div>
@@ -734,29 +733,6 @@
       </div>
     </div>
 
-    <!-- future planning / forecast (business mode) -->
-    <div id="page-forecast" class="page">
-      <div class="section">
-        <div class="section-title" style="margin-bottom:4px">🔮 תכנון עתידי</div>
-        <p style="font-size:13px;color:var(--muted);margin-bottom:16px">תחזית תזרים ל-6 החודשים הקרובים, לפי האירועים שכבר ביומן והממוצע ההיסטורי שלך.</p>
-
-        <div class="fc-scen" id="fc-scen">
-          <button data-s="pess" onclick="fcSetScenario('pess',this)">פסימי</button>
-          <button data-s="real" class="on" onclick="fcSetScenario('real',this)">סביר</button>
-          <button data-s="opt" onclick="fcSetScenario('opt',this)">מיטבי</button>
-        </div>
-        <p class="fc-scen-note" id="fc-scen-note"></p>
-
-        <div class="fc-cards" id="fc-cards"></div>
-
-        <div class="fc-chart-wrap">
-          <div id="fc-chart"></div>
-        </div>
-
-        <div id="fc-table"></div>
-      </div>
-    </div>
-
     <!-- equipment planning (business mode) -->
     <div id="page-equipment" class="page">
       <div class="section">
@@ -921,7 +897,6 @@
     <button class="bnav-item" data-mode="home" data-page="goals" onclick="showPage('goals',this)" data-page="goals"><span class="bnav-icon">🐷</span>חיסכונות</button>
     <button class="bnav-item" data-mode="home" onclick="showPage('advisor',this)" data-page="advisor"><span class="bnav-icon">💬</span>יועץ</button>
     <button class="bnav-item" data-mode="business" data-page="equipment" onclick="showPage('equipment',this)" data-page="equipment"><span class="bnav-icon">📈</span>השקעות</button>
-    <button class="bnav-item" data-mode="business" onclick="showPage('forecast',this)" data-page="forecast"><span class="bnav-icon">🔮</span>תכנון</button>
     <button class="bnav-item" onclick="showPage('accounts',this)" data-page="accounts"><span class="bnav-icon">💳</span>חשבונות</button>
     <button class="bnav-item" data-mode="business" onclick="showPage('alerts',this)" data-page="alerts"><span class="bnav-icon">🔔</span>התראות</button>
   </div>
