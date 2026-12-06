@@ -31,7 +31,7 @@
         panel.classList.toggle('is-collapsed', !open);
         button.setAttribute('aria-expanded', String(open));
         button.setAttribute('aria-label', (open ? 'צמצום ' : 'פתיחת ') + title);
-        button.textContent = open ? 'צמצום −' : 'פתיחה +';
+        button.textContent = open ? '−' : '+';
       };
       setOpen(localStorage.getItem(key) !== 'closed');
       button.addEventListener('click', event => {
