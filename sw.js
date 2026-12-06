@@ -1,11 +1,11 @@
 // CashflowHQ Service Worker — network-first navigation, fast static fallback
-const CACHE = 'cashflowhq-v263-freemium';
+const CACHE = 'cashflowhq-v264-freemium';
 
 const CORE = [
   '/',
-  '/styles.css?v=2.6.3',
-  '/collapsible.js?v=2.6.3',
-  '/app.js?v=2.6.3',
+  '/styles.css?v=2.6.4',
+  '/collapsible.js?v=2.6.4',
+  '/app.js?v=2.6.4',
   '/billing.js?v=2.6.0',
   '/pricing.js?v=2.5.8',
   '/pdf-font.js',
