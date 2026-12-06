@@ -1,10 +1,11 @@
 // CashflowHQ Service Worker — network-first navigation, fast static fallback
-const CACHE = 'cashflowhq-v2511-annual-planning';
+const CACHE = 'cashflowhq-v2512-collapsible-panels';
 
 const CORE = [
   '/',
-  '/styles.css?v=2.5.11',
-  '/app.js?v=2.5.11',
+  '/styles.css?v=2.5.12',
+  '/collapsible.js?v=2.5.12',
+  '/app.js?v=2.5.12',
   '/pricing.js?v=2.5.8',
   '/pdf-font.js',
   '/pwa.js?v=2.5.8',
