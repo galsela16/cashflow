@@ -1,4 +1,4 @@
-const APP_VERSION = '2.5.13';
+const APP_VERSION = '2.5.14';
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 const versionBadge = document.getElementById('app-version');
 if (versionBadge) {
@@ -2981,23 +2981,28 @@ function renderHomeGoals() { calcCompound(); }
 let cachedEquipment = [];
 async function loadEquipment() {
   const res = await sb.from('equipment_plans').select('*').eq('user_id', currentUser.id).order('created_at');
+  $('eq-status').textContent = res.error ? 'לא ניתן לטעון השקעות. נסה לרענן את הדף.' : '';
   cachedEquipment = res.data || [];
   renderEquipment();
 }
 async function addEquipment() {
   const name = $('eq-name').value.trim();
+  const group = $('eq-group').value.trim() || 'כללי';
   const qty = parseFloat($('eq-qty').value) || 1;
   const price = parseFloat($('eq-price').value) || 0;
-  if (!name || price <= 0) return;
+  if (!name || price <= 0 || group.length > 80) { $('eq-status').textContent = 'יש למלא שם ציוד, מחיר ותחום השקעה עד 80 תווים.'; return; }
   $('btn-add-eq').disabled = true;
-  await sb.from('equipment_plans').insert({ user_id: currentUser.id, name, quantity: qty, unit_price: price });
-  $('eq-name').value = ''; $('eq-qty').value = '1'; $('eq-price').value = '';
+  const { error } = await sb.from('equipment_plans').insert({ user_id: currentUser.id, name, group_name: group, quantity: qty, unit_price: price });
   $('btn-add-eq').disabled = false;
+  if (error) { $('eq-status').textContent = 'לא ניתן לשמור את ההשקעה. נסה שוב.'; return; }
+  $('eq-status').textContent = '';
+  $('eq-name').value = ''; $('eq-qty').value = '1'; $('eq-price').value = '';
   await loadEquipment();
 }
 async function deleteEquipment(id) {
   if (!confirm('למחוק פריט זה?')) return;
-  await sb.from('equipment_plans').delete().eq('id', id);
+  const { error } = await sb.from('equipment_plans').delete().eq('id', id);
+  if (error) { $('eq-status').textContent = 'מחיקת ההשקעה נכשלה.'; return; }
   await loadEquipment();
 }
 // עריכת כמות או מחיר ישירות מהטבלה
@@ -3006,8 +3011,25 @@ async function updateEquipment(id, field, value) {
   if (isNaN(val) || val < 0) return;
   const patch = {};
   patch[field] = val;
-  await sb.from('equipment_plans').update(patch).eq('id', id);
+  const { error } = await sb.from('equipment_plans').update(patch).eq('id', id);
+  if (error) { $('eq-status').textContent = 'עדכון ההשקעה נכשל.'; return; }
   await loadEquipment();
+}
+
+async function moveEquipment(id, group) {
+  if (!group || group.length > 80) return;
+  const { error } = await sb.from('equipment_plans').update({ group_name: group }).eq('id', id);
+  if (error) { $('eq-status').textContent = 'העברת ההשקעה נכשלה.'; return; }
+  await loadEquipment();
+}
+
+function changeEquipmentGroup(id, select) {
+  let group = select.value;
+  if (group === '__new__') {
+    group = (prompt('שם תחום ההשקעה החדש:') || '').trim();
+    if (!group) { select.value = select.dataset.current; return; }
+  }
+  moveEquipment(id, group);
 }
 
 function renderEquipment() {
@@ -3017,11 +3039,22 @@ function renderEquipment() {
   const gt = $('eq-grand-total');
   if (gt) gt.textContent = fmt(grand);
 
+  const groups = new Map();
+  cachedEquipment.forEach(e => {
+    const group = e.group_name || 'כללי';
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(e);
+  });
+  const options = ['הגברה', 'תאורה', ...groups.keys()];
+  $('eq-group-options').innerHTML = [...new Set(options)].map(name => '<option value="' + esc(name) + '"></option>').join('');
+
   if (!cachedEquipment.length) {
     el.innerHTML = '<div class="empty">עדיין לא נוספו השקעות. הוסף פריט ראשון למעלה 📈</div>';
     return;
   }
-  el.innerHTML =
+  el.innerHTML = [...groups].map(([group, entries]) => {
+    const subtotal = entries.reduce((sum, e) => sum + (e.quantity || 0) * (e.unit_price || 0), 0);
+    return '<section class="eq-group"><div class="eq-group-title"><strong>' + esc(group) + '</strong><span>' + fmt(subtotal) + '</span></div>' +
     '<div class="eq-table">' +
       '<div class="eq-row eq-head">' +
         '<div class="eq-c-name">סוג הציוד</div>' +
@@ -3030,11 +3063,11 @@ function renderEquipment() {
         '<div class="eq-c-total">סה"כ</div>' +
         '<div class="eq-c-act"></div>' +
       '</div>' +
-      cachedEquipment.map(e => {
+      entries.map(e => {
         const qty = e.quantity || 0, price = e.unit_price || 0;
         const total = qty * price;
         return '<div class="eq-row">' +
-          '<div class="eq-c-name">' + esc(e.name) + '</div>' +
+          '<div class="eq-c-name">' + esc(e.name) + '<select class="eq-move" aria-label="תחום השקעה עבור ' + esc(e.name) + '" data-current="' + esc(group) + '" onchange="changeEquipmentGroup(\'' + e.id + '\',this)">' + [...groups.keys()].map(label => '<option value="' + esc(label) + '"' + (label === group ? ' selected' : '') + '>' + esc(label) + '</option>').join('') + '<option value="__new__">+ תחום חדש</option></select></div>' +
           '<div class="eq-c-qty"><input type="number" min="1" value="' + qty + '" onchange="updateEquipment(\'' + e.id + '\',\'quantity\',this.value)" class="eq-input"></div>' +
           '<div class="eq-c-price"><input type="number" min="0" value="' + price + '" onchange="updateEquipment(\'' + e.id + '\',\'unit_price\',this.value)" class="eq-input"></div>' +
           '<div class="eq-c-total">' + fmt(total) + '</div>' +
@@ -3042,13 +3075,14 @@ function renderEquipment() {
         '</div>';
       }).join('') +
       '<div class="eq-row eq-foot">' +
-        '<div class="eq-c-name">סה"כ השקעה</div>' +
+        '<div class="eq-c-name">סה"כ ' + esc(group) + '</div>' +
         '<div class="eq-c-qty"></div>' +
         '<div class="eq-c-price"></div>' +
-        '<div class="eq-c-total">' + fmt(grand) + '</div>' +
+        '<div class="eq-c-total">' + fmt(subtotal) + '</div>' +
         '<div class="eq-c-act"></div>' +
       '</div>' +
-    '</div>';
+    '</div></section>';
+  }).join('') + '<div class="eq-grand">סה"כ כל ההשקעות <strong>' + fmt(grand) + '</strong></div>';
 }
 
 // ── מצב חשבונות בנק (שיקוף) ──

@@ -17,10 +17,10 @@
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js" defer></script>
-<link rel="stylesheet" href="/styles.css?v=2.5.12" />
+<link rel="stylesheet" href="/styles.css?v=2.5.14" />
 </head>
 <body>
-<div id="app-version" style="position:fixed;left:8px;bottom:6px;z-index:99999;font:600 10px/1.2 system-ui;color:#64748b;background:rgba(255,255,255,.88);border:1px solid #e2e8f0;border-radius:999px;padding:3px 7px;pointer-events:none">v2.5.13</div>
+<div id="app-version" style="position:fixed;left:8px;bottom:6px;z-index:99999;font:600 10px/1.2 system-ui;color:#64748b;background:rgba(255,255,255,.88);border:1px solid #e2e8f0;border-radius:999px;padding:3px 7px;pointer-events:none">v2.5.14</div>
 <script>(function(){try{var t=localStorage.getItem('cf_theme');if(t&&t!=='classic')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 
 <div id="auth-screen">
@@ -730,6 +730,11 @@
         <p style="font-size:13px;color:var(--muted);margin-bottom:16px">תכנן את ההשקעות בעסק — איזה ציוד, בכמה יחידות ובאיזה מחיר.</p>
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:18px">
+          <div style="flex:1;min-width:145px">
+            <label for="eq-group" style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">תחום השקעה</label>
+            <input id="eq-group" list="eq-group-options" placeholder="לדוגמה: הגברה או תאורה" style="width:100%;padding:9px;border:1px solid var(--border);border-radius:var(--radius-sm)">
+            <datalist id="eq-group-options"><option value="הגברה"><option value="תאורה"></datalist>
+          </div>
           <div style="flex:2;min-width:150px">
             <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">סוג הציוד</label>
             <input id="eq-name" placeholder="לדוגמה: רמקול" style="width:100%;padding:9px;border:1px solid var(--border);border-radius:var(--radius-sm)">
@@ -745,6 +750,7 @@
           <button class="btn btn-primary" id="btn-add-eq" onclick="addEquipment()" style="height:38px">+ הוסף</button>
         </div>
 
+        <div id="eq-status" role="status" class="eq-status"></div>
         <div id="equipment-table"></div>
       </div>
     </div>
@@ -1212,7 +1218,7 @@
 
 <script src="/pricing.js?v=2.5.8"></script>
 <script src="/collapsible.js?v=2.5.12"></script>
-<script src="/app.js?v=2.5.12"></script>
+<script src="/app.js?v=2.5.14"></script>
 <script src="/pwa.js?v=2.5.8" defer></script>
 </body>
 </html>

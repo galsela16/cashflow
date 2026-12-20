@@ -153,6 +153,12 @@ body{font-family:-apple-system,'Segoe UI',Arial,sans-serif;background:var(--bg);
 
 /* ── טבלת השקעות לעסק ── */
 .eq-total-pill{background:var(--blue-soft,#eff6ff);color:var(--blue);border-radius:100px;padding:6px 16px;font-size:13px;font-weight:600}
+.eq-group{margin:0 0 18px}
+.eq-group-title,.eq-grand{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;font-size:15px;color:var(--text)}
+.eq-group-title span,.eq-grand strong{color:var(--blue);font-weight:800}
+.eq-grand{background:var(--blue-soft,#eff6ff);border-radius:var(--radius-sm);font-weight:700;margin-top:16px}
+.eq-move{display:block;max-width:100%;margin-top:4px;border:0;background:transparent;color:var(--muted);font-size:11px;cursor:pointer}
+.eq-status:not(:empty){color:#b42318;font-size:13px;margin:8px 0}
 .eq-table{border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;background:var(--surface)}
 .eq-row{display:grid;grid-template-columns:2.2fr .8fr 1.2fr 1.2fr 46px;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);font-size:13.5px}
 .eq-row:last-child{border-bottom:none}
