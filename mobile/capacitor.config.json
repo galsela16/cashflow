@@ -1,0 +1,9 @@
+{
+  "appId": "app.cashflowhq.mobile",
+  "appName": "CashflowHQ",
+  "webDir": "www",
+  "backgroundColor": "#eef2fb",
+  "ios": {
+    "contentInset": "automatic"
+  }
+}
